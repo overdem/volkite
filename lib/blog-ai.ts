@@ -29,15 +29,15 @@ export interface BlogContent {
   instagram: { caption: { tr: string; en: string }; hashtags: string[]; mentions: string[] };
 }
 
-function extractJson<T>(res: Anthropic.Message, prefill: string): T {
+function extractJson<T>(res: Anthropic.Message): T {
   const text = res.content
     .filter((b): b is Anthropic.TextBlock => b.type === 'text')
     .map((b) => b.text)
     .join('');
-  const raw = (prefill + text).trim().replace(/^```json\s*/i, '').replace(/```$/i, '');
-  const s = raw.indexOf('{');
-  const e = raw.lastIndexOf('}');
-  return JSON.parse(raw.slice(s, e + 1)) as T;
+  const s = text.indexOf('{');
+  const e = text.lastIndexOf('}');
+  if (s < 0 || e < 0) throw new Error('Yanıtta JSON bulunamadı');
+  return JSON.parse(text.slice(s, e + 1)) as T;
 }
 
 const TR_SYSTEM = `Sen Volkite'in (Gökçeada'da 25 yıllık kitesurf okulu; Kefaloz Koyu, poyraz rüzgârı, TYF belgeli eğitmenler, Cafe On Shore) içerik editörüsün.
@@ -66,12 +66,9 @@ export async function generateBlogTR(input: {
       model: BLOG_MODEL,
       max_tokens: 5000,
       system: TR_SYSTEM,
-      messages: [
-        { role: 'user', content: userMsg },
-        { role: 'assistant', content: '{' },
-      ],
+      messages: [{ role: 'user', content: userMsg }],
     });
-    const data = extractJson<TrDoc>(res, '{');
+    const data = extractJson<TrDoc>(res);
     if (!data.title || !Array.isArray(data.blocks)) return { ok: false, error: 'AI yanıtı eksik' };
     return { ok: true, data };
   } catch (e) {
@@ -94,12 +91,9 @@ export async function translateBlog(tr: TrDoc): Promise<{ ok: true; data: BlogCo
       model: BLOG_MODEL,
       max_tokens: 8000,
       system: TRANSLATE_SYSTEM,
-      messages: [
-        { role: 'user', content: `Çevrilecek Türkçe blog JSON:\n${JSON.stringify(tr)}` },
-        { role: 'assistant', content: '{' },
-      ],
+      messages: [{ role: 'user', content: `Çevrilecek Türkçe blog JSON:\n${JSON.stringify(tr)}` }],
     });
-    const data = extractJson<BlogContent>(res, '{');
+    const data = extractJson<BlogContent>(res);
     if (!data.title?.tr) return { ok: false, error: 'Çeviri yanıtı eksik' };
     return { ok: true, data };
   } catch (e) {

@@ -60,22 +60,31 @@ export default function BlogEditor({ post, publicBase }: { post: Post; publicBas
   }
 
   function generate() {
-    setMsg('');
+    setMsg('AI yazıyor… (10-30 sn)');
     startTransition(async () => {
-      await updateBlogNotes(post.id, notes);
-      const res = await generateBlogPost(post.id);
-      if (res?.error) setMsg(`AI hatası: ${res.error}`);
-      router.refresh();
+      try {
+        await updateBlogNotes(post.id, notes);
+        const res = await generateBlogPost(post.id);
+        if (res?.error) setMsg(`AI hatası: ${res.error}`);
+        else setMsg('Türkçe içerik üretildi ✓');
+        router.refresh();
+      } catch (e) {
+        setMsg(`Hata: ${(e as Error).message}`);
+      }
     });
   }
 
   function translate() {
-    setMsg('');
+    setMsg('Çevriliyor… (10-30 sn)');
     startTransition(async () => {
-      const res = await translateBlogPost(post.id);
-      if (res?.error) setMsg(`Çeviri hatası: ${res.error}`);
-      else setMsg('Diğer dillere çevrildi ✓');
-      router.refresh();
+      try {
+        const res = await translateBlogPost(post.id);
+        if (res?.error) setMsg(`Çeviri hatası: ${res.error}`);
+        else setMsg('Diğer dillere çevrildi ✓');
+        router.refresh();
+      } catch (e) {
+        setMsg(`Hata: ${(e as Error).message}`);
+      }
     });
   }
 
