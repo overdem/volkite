@@ -15,15 +15,11 @@ type Post = {
   instagram: Record<string, unknown>;
 };
 
-function mediaUrl(base: string, key: string) {
-  if (base) {
-    const b = base.startsWith('http') ? base.replace(/\/$/, '') : `https://${base.replace(/\/$/, '')}`;
-    return `${b}/${key}`;
-  }
+function mediaUrl(key: string) {
   return `/api/media/${key.split('/').map(encodeURIComponent).join('/')}`;
 }
 
-export default function BlogEditor({ post, publicBase }: { post: Post; publicBase: string }) {
+export default function BlogEditor({ post }: { post: Post }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [notes, setNotes] = useState(post.draft_notes);
@@ -141,9 +137,9 @@ export default function BlogEditor({ post, publicBase }: { post: Post; publicBas
             {post.media.map((m, i) => (
               <div key={m.key} className="relative aspect-square rounded-lg overflow-hidden bg-[#eef1f4]">
                 {m.type === 'video'
-                  ? <video src={mediaUrl(publicBase, m.key)} className="w-full h-full object-cover" muted />
+                  ? <video src={mediaUrl(m.key)} className="w-full h-full object-cover" muted />
                   // eslint-disable-next-line @next/next/no-img-element
-                  : <img src={mediaUrl(publicBase, m.key)} alt="" className="w-full h-full object-cover" />}
+                  : <img src={mediaUrl(m.key)} alt="" className="w-full h-full object-cover" />}
                 <span className="absolute top-1 left-1 text-[10px] font-bold text-[#062131] bg-[#14b8cf] rounded px-1">{i + 1}</span>
               </div>
             ))}
