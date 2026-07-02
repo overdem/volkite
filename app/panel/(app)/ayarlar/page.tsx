@@ -4,11 +4,12 @@ import SettingsForm from './SettingsForm';
 
 async function getData() {
   const db = createAdminClient();
-  const [settings, bands] = await Promise.all([
+  const [settings, bands, catalog] = await Promise.all([
     db.from('site_settings').select('*').eq('id', 1).single(),
     db.from('wind_bands').select('*').order('level'),
+    db.from('service_catalog').select('*').order('sort'),
   ]);
-  return { settings: settings.data, bands: bands.data ?? [] };
+  return { settings: settings.data, bands: bands.data ?? [], catalog: catalog.data ?? [] };
 }
 
 export default async function AyarlarPage() {
@@ -39,11 +40,11 @@ export default async function AyarlarPage() {
   }
 
   // Admin: tam ayarlar
-  const { settings, bands } = await getData();
+  const { settings, bands, catalog } = await getData();
   return (
     <div className="p-4 md:p-8">
       <h1 className="text-2xl font-bold text-[#07283b] mb-6">Ayarlar</h1>
-      <SettingsForm settings={settings} bands={bands} />
+      <SettingsForm settings={settings} bands={bands} catalog={catalog} />
     </div>
   );
 }

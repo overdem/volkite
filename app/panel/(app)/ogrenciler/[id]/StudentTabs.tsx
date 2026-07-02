@@ -4,24 +4,36 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  updateStudent, updateLesson, addPayment, togglePaymentPaid, toggleMediaDownloadable,
+  updateStudent, updateLesson, toggleMediaDownloadable,
   completeSession, cancelSession,
+  addStudentService, deleteStudentService, addServicePayment, deletePayment,
 } from '../../../actions';
 
 type Student = Record<string, unknown>;
 type Lesson = { id: string; lesson_no: number; title: string | null; status: string; hours: number | null; wind_kn: number | null; instructor_notes: string | null; completed_at: string | null };
-type Payment = { id: string; amount_eur: number | null; type: string | null; method: string | null; paid: boolean; notes: string | null };
-type Accom = Record<string, unknown>;
-type Equip = Record<string, unknown>;
+type CatalogItem = { id: string; kind: string; name: string; price_eur: number; unit: string | null };
+type ServicePayment = { id: string; amount_eur: number | null; method: string | null; paid_at: string | null; notes: string | null };
+type Service = { id: string; kind: string; name: string; qty: number | null; unit_price_eur: number | null; total_eur: number | null; notes: string | null; payments: ServicePayment[] };
 type Media = { id: string; type: string | null; r2_key: string; thumb_key: string | null; preview_key: string | null; downloadable: boolean; created_at: string };
 type SessionItem = { id: string; scheduled_at: string; duration_hours: number | null; status: string; completed_at: string | null; wind_kn: number | null; note: string | null; lesson_progress_id: string | null };
 
 interface Props {
   studentId: string;
-  data: { student: Student; lessons: Lesson[]; payments: Payment[]; accommodation: Accom[]; equipment: Equip[]; media: Media[]; sessions: SessionItem[] };
+  data: { student: Student; lessons: Lesson[]; services: Service[]; catalog: CatalogItem[]; media: Media[]; sessions: SessionItem[] };
 }
 
-const TABS = ['Profil', 'Planlanmış', 'Dersler', 'Ödemeler', 'Konaklama', 'Ekipman', 'Medya'];
+const TABS = ['Profil', 'Planlanmış', 'Dersler', 'Hizmetler', 'Medya'];
+
+const KIND_LABEL: Record<string, string> = {
+  package: 'Paket', camp: 'Kamp', rental: 'Kiralama', lesson: 'Ders', other: 'Diğer',
+};
+const KIND_COLOR: Record<string, string> = {
+  package: 'bg-[#14b8cf]/15 text-[#0b6b7a]',
+  camp:    'bg-orange-100 text-orange-700',
+  rental:  'bg-purple-100 text-purple-700',
+  lesson:  'bg-green-100 text-green-700',
+  other:   'bg-gray-100 text-gray-600',
+};
 
 export default function StudentTabs({ studentId, data }: Props) {
   const [tab, setTab] = useState(0);
@@ -45,10 +57,8 @@ export default function StudentTabs({ studentId, data }: Props) {
       {tab === 0 && <ProfileTab student={data.student} studentId={studentId} />}
       {tab === 1 && <SessionsTab sessions={data.sessions} lessons={data.lessons} />}
       {tab === 2 && <LessonsTab lessons={data.lessons} />}
-      {tab === 3 && <PaymentsTab payments={data.payments} studentId={studentId} />}
-      {tab === 4 && <InfoTab title="Konaklama" items={data.accommodation} />}
-      {tab === 5 && <InfoTab title="Ekipman" items={data.equipment} />}
-      {tab === 6 && <MediaTab media={data.media} studentId={studentId} />}
+      {tab === 3 && <ServicesTab services={data.services} catalog={data.catalog} studentId={studentId} />}
+      {tab === 4 && <MediaTab media={data.media} studentId={studentId} />}
     </div>
   );
 }
@@ -426,119 +436,262 @@ function LessonCard({ lesson }: { lesson: Lesson }) {
   );
 }
 
-// ─── Ödemeler ────────────────────────────────────────────────────────────────
+// ─── Hizmetler & kısmi ödeme ─────────────────────────────────────────────────
 
-function PaymentsTab({ payments, studentId }: { payments: Payment[]; studentId: string }) {
-  const [pending, startTransition] = useTransition();
-  const [showForm, setShowForm] = useState(false);
+function servicePaid(s: Service) {
+  return s.payments.reduce((a, p) => a + (p.amount_eur ?? 0), 0);
+}
 
-  function handleAdd(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const data: Record<string, unknown> = {};
-    fd.forEach((v, k) => { data[k] = v; });
-    startTransition(async () => {
-      await addPayment(studentId, data);
-      setShowForm(false);
-    });
-  }
-
-  const total = payments.reduce((s, p) => s + (p.amount_eur ?? 0), 0);
-  const paid = payments.filter((p) => p.paid).reduce((s, p) => s + (p.amount_eur ?? 0), 0);
+function ServicesTab({ services, catalog, studentId }: { services: Service[]; catalog: CatalogItem[]; studentId: string }) {
+  const total = services.reduce((s, sv) => s + (sv.total_eur ?? 0), 0);
+  const paid = services.reduce((s, sv) => s + servicePaid(sv), 0);
+  const remaining = total - paid;
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white rounded-2xl p-5 shadow-sm">
-          <p className="text-xs text-[#8497a1] mb-1">Toplam</p>
-          <p className="text-2xl font-bold text-[#07283b]">{total}€</p>
-        </div>
-        <div className="bg-white rounded-2xl p-5 shadow-sm">
-          <p className="text-xs text-[#8497a1] mb-1">Ödendi</p>
-          <p className="text-2xl font-bold text-[#3ee07a]">{paid}€</p>
-        </div>
+      <div className="grid grid-cols-3 gap-3">
+        <SummaryCard label="Toplam" value={`${total}€`} color="text-[#07283b]" />
+        <SummaryCard label="Ödenen" value={`${paid}€`} color="text-green-700" />
+        <SummaryCard label="Kalan" value={`${remaining}€`} color={remaining > 0 ? 'text-yellow-700' : 'text-[#8497a1]'} />
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#e4e9ee]">
-          <h3 className="font-semibold text-[#07283b] text-sm">Ödeme Listesi</h3>
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className="text-xs text-[#14b8cf] font-medium hover:underline"
-          >
-            + Ekle
-          </button>
-        </div>
+      <AddServiceForm catalog={catalog} studentId={studentId} />
 
-        {showForm && (
-          <form onSubmit={handleAdd} className="p-5 border-b border-[#e4e9ee] bg-[#f9fafb] grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs text-[#8497a1] mb-1">Tür</label>
-              <select name="type" className="w-full border border-[#e4e9ee] rounded-lg px-3 py-2 text-sm focus:outline-none">
-                <option value="package">Paket</option>
-                <option value="hourly">Saatlik</option>
-                <option value="accommodation">Konaklama</option>
-                <option value="rental">Kiralama</option>
-                <option value="storage">Depolama</option>
-                <option value="media">Medya</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs text-[#8497a1] mb-1">Tutar (€)</label>
-              <input name="amount_eur" type="number" step="0.01" required className="w-full border border-[#e4e9ee] rounded-lg px-3 py-2 text-sm focus:outline-none" />
-            </div>
-            <div className="col-span-2 flex gap-3">
-              <button type="submit" disabled={pending} className="px-4 py-2 bg-[#14b8cf] text-[#062131] font-semibold rounded-lg text-sm disabled:opacity-60">
-                Ekle
-              </button>
-              <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 text-[#8497a1] text-sm">İptal</button>
-            </div>
-          </form>
+      <div className="space-y-3">
+        {services.map((sv) => (
+          <ServiceCard key={sv.id} service={sv} studentId={studentId} />
+        ))}
+        {services.length === 0 && (
+          <div className="bg-white rounded-2xl p-8 text-center text-[#8497a1] text-sm shadow-sm">
+            Henüz hizmet eklenmemiş. Yukarıdan ekle.
+          </div>
         )}
-
-        <ul className="divide-y divide-[#e4e9ee]">
-          {payments.map((p) => (
-            <PaymentRow key={p.id} payment={p} studentId={studentId} />
-          ))}
-          {payments.length === 0 && (
-            <li className="px-5 py-8 text-center text-[#8497a1] text-sm">Ödeme kaydı yok.</li>
-          )}
-        </ul>
       </div>
     </div>
   );
 }
 
-function PaymentRow({ payment, studentId }: { payment: Payment; studentId: string }) {
-  const [pending, startTransition] = useTransition();
+function SummaryCard({ label, value, color }: { label: string; value: string; color: string }) {
+  return (
+    <div className="bg-white rounded-2xl p-4 shadow-sm">
+      <p className="text-xs text-[#8497a1] mb-1">{label}</p>
+      <p className={`text-xl font-bold ${color}`}>{value}</p>
+    </div>
+  );
+}
 
-  function togglePaid() {
+function AddServiceForm({ catalog, studentId }: { catalog: CatalogItem[]; studentId: string }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [open, setOpen] = useState(false);
+  const [catId, setCatId] = useState('');
+  const [kind, setKind] = useState('package');
+  const [name, setName] = useState('');
+  const [qty, setQty] = useState('1');
+  const [unit, setUnit] = useState('0');
+  const [notes, setNotes] = useState('');
+
+  const total = (Number(qty) || 0) * (Number(unit) || 0);
+
+  function pickCatalog(id: string) {
+    setCatId(id);
+    const c = catalog.find((x) => x.id === id);
+    if (c) { setKind(c.kind); setName(c.name); setUnit(String(c.price_eur)); }
+  }
+
+  function reset() {
+    setCatId(''); setKind('package'); setName(''); setQty('1'); setUnit('0'); setNotes('');
+  }
+
+  function submit() {
+    if (!name.trim()) return;
     startTransition(async () => {
-      await togglePaymentPaid(payment.id, !payment.paid, studentId);
+      await addStudentService(studentId, {
+        catalog_id: catId || null,
+        kind,
+        name: name.trim(),
+        qty: Number(qty) || 1,
+        unit_price_eur: Number(unit) || 0,
+        total_eur: total,
+        notes: notes.trim() || null,
+      });
+      reset();
+      setOpen(false);
+      router.refresh();
     });
   }
 
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="w-full bg-white border border-dashed border-[#14b8cf]/50 text-[#14b8cf] font-bold py-3 rounded-2xl text-sm hover:bg-[#14b8cf]/5"
+      >
+        + Hizmet Ekle
+      </button>
+    );
+  }
+
   return (
-    <li className="flex items-center justify-between px-5 py-3">
+    <div className="bg-white rounded-2xl shadow-sm p-5 space-y-3">
       <div>
-        <span className="text-sm font-medium text-[#07283b] capitalize">{payment.type ?? '—'}</span>
-        {payment.notes && <span className="text-xs text-[#8497a1] ml-2">{payment.notes}</span>}
-      </div>
-      <div className="flex items-center gap-4">
-        <span className="text-sm font-semibold text-[#07283b]">{payment.amount_eur}€</span>
-        <button
-          onClick={togglePaid}
-          disabled={pending}
-          className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
-            payment.paid
-              ? 'bg-green-100 text-green-800 hover:bg-green-200'
-              : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-          }`}
+        <label className="block text-xs text-[#8497a1] mb-1">Katalogdan seç</label>
+        <select
+          value={catId}
+          onChange={(e) => pickCatalog(e.target.value)}
+          className="w-full border border-[#e4e9ee] rounded-lg px-3 py-2 text-sm bg-white"
         >
-          {payment.paid ? 'Ödendi ✓' : 'Bekliyor'}
-        </button>
+          <option value="">Özel (elle gir)</option>
+          {catalog.map((c) => (
+            <option key={c.id} value={c.id}>
+              {KIND_LABEL[c.kind] ?? c.kind} · {c.name} — {c.price_eur}€{c.unit ? `/${c.unit}` : ''}
+            </option>
+          ))}
+        </select>
       </div>
-    </li>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs text-[#8497a1] mb-1">Tür</label>
+          <select value={kind} onChange={(e) => setKind(e.target.value)} className="w-full border border-[#e4e9ee] rounded-lg px-3 py-2 text-sm bg-white">
+            {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs text-[#8497a1] mb-1">Ad</label>
+          <input value={name} onChange={(e) => setName(e.target.value)} className="w-full border border-[#e4e9ee] rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label className="block text-xs text-[#8497a1] mb-1">Adet</label>
+          <input type="number" step="0.5" value={qty} onChange={(e) => setQty(e.target.value)} className="w-full border border-[#e4e9ee] rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label className="block text-xs text-[#8497a1] mb-1">Birim Fiyat (€)</label>
+          <input type="number" step="0.01" value={unit} onChange={(e) => setUnit(e.target.value)} className="w-full border border-[#e4e9ee] rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs text-[#8497a1] mb-1">Not (opsiyonel)</label>
+        <input value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full border border-[#e4e9ee] rounded-lg px-3 py-2 text-sm" />
+      </div>
+
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-bold text-[#07283b]">Toplam: {total}€</span>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => { reset(); setOpen(false); }} className="px-4 py-2 text-sm text-[#8497a1]">Vazgeç</button>
+          <button type="button" onClick={submit} disabled={pending || !name.trim()} className="px-5 py-2 bg-[#14b8cf] text-[#062131] font-bold rounded-lg text-sm disabled:opacity-60">
+            {pending ? '…' : 'Ekle'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ServiceCard({ service, studentId }: { service: Service; studentId: string }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState('cash');
+
+  const total = service.total_eur ?? 0;
+  const paid = servicePaid(service);
+  const remaining = total - paid;
+  const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : paid > 0 ? 100 : 0;
+
+  function addPay() {
+    const amt = Number(amount);
+    if (!(amt > 0)) return;
+    startTransition(async () => {
+      await addServicePayment({ serviceId: service.id, studentId, amountEur: amt, method });
+      setAmount('');
+      router.refresh();
+    });
+  }
+  function removePay(id: string) {
+    startTransition(async () => { await deletePayment(id, studentId); router.refresh(); });
+  }
+  function removeService() {
+    if (!confirm('Hizmeti ve ödemelerini sil?')) return;
+    startTransition(async () => { await deleteStudentService(service.id, studentId); router.refresh(); });
+  }
+
+  const payments = [...service.payments].sort((a, b) => (b.paid_at ?? '').localeCompare(a.paid_at ?? ''));
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm p-4 space-y-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${KIND_COLOR[service.kind] ?? KIND_COLOR.other}`}>
+              {KIND_LABEL[service.kind] ?? service.kind}
+            </span>
+            <span className="font-bold text-[#07283b] text-sm">{service.name}</span>
+          </div>
+          <div className="text-xs text-[#8497a1] mt-0.5">
+            {service.qty ?? 1} × {service.unit_price_eur ?? 0}€
+            {service.notes ? ` · ${service.notes}` : ''}
+          </div>
+        </div>
+        <div className="text-right shrink-0">
+          <div className="text-sm font-bold text-[#07283b]">{total}€</div>
+          <button type="button" onClick={removeService} disabled={pending} className="text-xs text-red-600 hover:text-red-800">Sil</button>
+        </div>
+      </div>
+
+      {/* İlerleme */}
+      <div>
+        <div className="h-2 bg-[#eef1f4] rounded-full overflow-hidden">
+          <div className={`h-full ${remaining <= 0 ? 'bg-green-500' : 'bg-[#14b8cf]'}`} style={{ width: `${pct}%` }} />
+        </div>
+        <div className="flex justify-between text-xs mt-1">
+          <span className="text-green-700 font-semibold">{paid}€ ödendi</span>
+          <span className={remaining > 0 ? 'text-yellow-700 font-semibold' : 'text-[#8497a1]'}>
+            {remaining > 0 ? `${remaining}€ kalan` : 'Tamamlandı ✓'}
+          </span>
+        </div>
+      </div>
+
+      {/* Ödemeler */}
+      {payments.length > 0 && (
+        <ul className="space-y-1">
+          {payments.map((p) => (
+            <li key={p.id} className="flex items-center justify-between text-xs bg-[#eef1f4] rounded-lg px-2.5 py-1.5">
+              <span className="text-[#07283b] font-semibold">{p.amount_eur}€</span>
+              <span className="text-[#8497a1]">
+                {p.method === 'card' ? 'Kart' : p.method === 'transfer' ? 'Havale' : 'Nakit'}
+                {p.paid_at ? ` · ${new Date(p.paid_at).toLocaleDateString('tr-TR')}` : ''}
+              </span>
+              <button type="button" onClick={() => removePay(p.id)} disabled={pending} className="text-red-600 hover:text-red-800" aria-label="Sil">✕</button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Ödeme ekle */}
+      {remaining > 0 && (
+        <div className="flex gap-2">
+          <input
+            type="number"
+            step="0.01"
+            placeholder="Tutar €"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            className="flex-1 min-w-0 border border-[#e4e9ee] rounded-lg px-3 py-1.5 text-sm"
+          />
+          <select value={method} onChange={(e) => setMethod(e.target.value)} className="border border-[#e4e9ee] rounded-lg px-2 py-1.5 text-sm bg-white">
+            <option value="cash">Nakit</option>
+            <option value="card">Kart</option>
+            <option value="transfer">Havale</option>
+          </select>
+          <button type="button" onClick={addPay} disabled={pending || !(Number(amount) > 0)} className="bg-[#14b8cf] text-[#062131] font-bold px-3 py-1.5 rounded-lg text-sm disabled:opacity-60">
+            Öde
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -595,19 +748,3 @@ function MediaCard({ media, studentId }: { media: Media; studentId: string }) {
   );
 }
 
-// ─── Generic Info Tab ─────────────────────────────────────────────────────────
-
-function InfoTab({ title, items }: { title: string; items: Record<string, unknown>[] }) {
-  return (
-    <div className="bg-white rounded-2xl shadow-sm p-6">
-      <h3 className="font-semibold text-[#07283b] mb-4">{title}</h3>
-      {items.length === 0 ? (
-        <p className="text-[#8497a1] text-sm">Kayıt bulunamadı.</p>
-      ) : (
-        <pre className="text-xs text-[#3a5563] bg-[#eef1f4] p-4 rounded-xl overflow-auto">
-          {JSON.stringify(items, null, 2)}
-        </pre>
-      )}
-    </div>
-  );
-}
