@@ -6,7 +6,7 @@ import Link from 'next/link';
 import {
   updateStudent, updateLesson, toggleMediaDownloadable,
   completeSession, cancelSession,
-  addStudentService, deleteStudentService, addServicePayment, deletePayment,
+  addStudentService, deleteStudentService, addServicePayment, deletePayment, updatePayment,
 } from '../../../actions';
 
 type Student = Record<string, unknown>;
@@ -595,6 +595,8 @@ function ServiceCard({ service, studentId }: { service: Service; studentId: stri
   const [pending, startTransition] = useTransition();
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('cash');
+  const [payDate, setPayDate] = useState('');
+  const [payNote, setPayNote] = useState('');
 
   const total = service.total_eur ?? 0;
   const paid = servicePaid(service);
@@ -605,13 +607,17 @@ function ServiceCard({ service, studentId }: { service: Service; studentId: stri
     const amt = Number(amount);
     if (!(amt > 0)) return;
     startTransition(async () => {
-      await addServicePayment({ serviceId: service.id, studentId, amountEur: amt, method });
-      setAmount('');
+      await addServicePayment({
+        serviceId: service.id,
+        studentId,
+        amountEur: amt,
+        method,
+        paidAt: payDate || null,
+        notes: payNote.trim() || null,
+      });
+      setAmount(''); setPayDate(''); setPayNote('');
       router.refresh();
     });
-  }
-  function removePay(id: string) {
-    startTransition(async () => { await deletePayment(id, studentId); router.refresh(); });
   }
   function removeService() {
     if (!confirm('Hizmeti ve ödemelerini sil?')) return;
@@ -658,40 +664,106 @@ function ServiceCard({ service, studentId }: { service: Service; studentId: stri
       {payments.length > 0 && (
         <ul className="space-y-1">
           {payments.map((p) => (
-            <li key={p.id} className="flex items-center justify-between text-xs bg-[#eef1f4] rounded-lg px-2.5 py-1.5">
-              <span className="text-[#07283b] font-semibold">{p.amount_eur}€</span>
-              <span className="text-[#8497a1]">
-                {p.method === 'card' ? 'Kart' : p.method === 'transfer' ? 'Havale' : 'Nakit'}
-                {p.paid_at ? ` · ${new Date(p.paid_at).toLocaleDateString('tr-TR')}` : ''}
-              </span>
-              <button type="button" onClick={() => removePay(p.id)} disabled={pending} className="text-red-600 hover:text-red-800" aria-label="Sil">✕</button>
-            </li>
+            <PaymentLine key={p.id} p={p} studentId={studentId} />
           ))}
         </ul>
       )}
 
       {/* Ödeme ekle */}
       {remaining > 0 && (
-        <div className="flex gap-2">
-          <input
-            type="number"
-            step="0.01"
-            placeholder="Tutar €"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="flex-1 min-w-0 border border-[#e4e9ee] rounded-lg px-3 py-1.5 text-sm"
-          />
-          <select value={method} onChange={(e) => setMethod(e.target.value)} className="border border-[#e4e9ee] rounded-lg px-2 py-1.5 text-sm bg-white">
-            <option value="cash">Nakit</option>
-            <option value="card">Kart</option>
-            <option value="transfer">Havale</option>
-          </select>
-          <button type="button" onClick={addPay} disabled={pending || !(Number(amount) > 0)} className="bg-[#14b8cf] text-[#062131] font-bold px-3 py-1.5 rounded-lg text-sm disabled:opacity-60">
-            Öde
-          </button>
+        <div className="space-y-2 border-t border-[#eef1f4] pt-2">
+          <div className="flex gap-2">
+            <input
+              type="number"
+              step="0.01"
+              placeholder="Tutar €"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="flex-1 min-w-0 border border-[#e4e9ee] rounded-lg px-3 py-1.5 text-sm"
+            />
+            <select value={method} onChange={(e) => setMethod(e.target.value)} className="border border-[#e4e9ee] rounded-lg px-2 py-1.5 text-sm bg-white">
+              <option value="cash">Nakit</option>
+              <option value="card">Kart</option>
+              <option value="transfer">Havale</option>
+            </select>
+            <input
+              type="date"
+              value={payDate}
+              onChange={(e) => setPayDate(e.target.value)}
+              className="border border-[#e4e9ee] rounded-lg px-2 py-1.5 text-sm"
+            />
+          </div>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              placeholder="Açıklama (opsiyonel — sonradan da yazılabilir)"
+              value={payNote}
+              onChange={(e) => setPayNote(e.target.value)}
+              className="flex-1 min-w-0 border border-[#e4e9ee] rounded-lg px-3 py-1.5 text-sm"
+            />
+            <button type="button" onClick={addPay} disabled={pending || !(Number(amount) > 0)} className="bg-[#14b8cf] text-[#062131] font-bold px-4 py-1.5 rounded-lg text-sm disabled:opacity-60 shrink-0">
+              Öde
+            </button>
+          </div>
         </div>
       )}
     </div>
+  );
+}
+
+function PaymentLine({ p, studentId }: { p: ServicePayment; studentId: string }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [edit, setEdit] = useState(false);
+  const [notes, setNotes] = useState(p.notes ?? '');
+  const [date, setDate] = useState(p.paid_at ? p.paid_at.slice(0, 10) : '');
+
+  const methodLabel = p.method === 'card' ? 'Kart' : p.method === 'transfer' ? 'Havale' : 'Nakit';
+
+  function save() {
+    startTransition(async () => {
+      await updatePayment(p.id, studentId, { notes: notes.trim() || null, paidAt: date || undefined });
+      setEdit(false);
+      router.refresh();
+    });
+  }
+  function remove() {
+    startTransition(async () => { await deletePayment(p.id, studentId); router.refresh(); });
+  }
+
+  if (edit) {
+    return (
+      <li className="bg-[#eef1f4] rounded-lg px-2.5 py-2 space-y-1.5">
+        <div className="flex items-center gap-2 text-xs">
+          <span className="font-semibold text-[#07283b]">{p.amount_eur}€ · {methodLabel}</span>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="border border-[#e4e9ee] rounded px-1.5 py-0.5 text-xs bg-white" />
+        </div>
+        <input
+          type="text"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Açıklama"
+          className="w-full border border-[#e4e9ee] rounded px-2 py-1 text-xs bg-white"
+        />
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={() => setEdit(false)} className="text-xs text-[#8497a1]">Vazgeç</button>
+          <button type="button" onClick={save} disabled={pending} className="text-xs bg-[#14b8cf] text-[#062131] font-bold px-2 py-0.5 rounded">Kaydet</button>
+        </div>
+      </li>
+    );
+  }
+
+  return (
+    <li className="flex items-center gap-2 text-xs bg-[#eef1f4] rounded-lg px-2.5 py-1.5">
+      <span className="text-[#07283b] font-semibold shrink-0">{p.amount_eur}€</span>
+      <span className="text-[#8497a1] truncate flex-1 min-w-0">
+        {methodLabel}
+        {p.paid_at ? ` · ${new Date(p.paid_at).toLocaleDateString('tr-TR')}` : ''}
+        {p.notes ? ` · ${p.notes}` : ''}
+      </span>
+      <button type="button" onClick={() => setEdit(true)} disabled={pending} className="text-[#8497a1] hover:text-[#07283b] shrink-0" aria-label="Düzenle">✎</button>
+      <button type="button" onClick={remove} disabled={pending} className="text-red-600 hover:text-red-800 shrink-0" aria-label="Sil">✕</button>
+    </li>
   );
 }
 

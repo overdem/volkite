@@ -223,6 +223,7 @@ export async function addServicePayment(input: {
   amountEur: number;
   method?: string;
   notes?: string | null;
+  paidAt?: string | null;   // "YYYY-MM-DD" veya ISO; boşsa şimdi
 }) {
   const { role, userId } = await getUserRole();
   if (!userId || (role !== 'admin' && role !== 'instructor')) return { error: 'Yetkisiz' };
@@ -234,11 +235,26 @@ export async function addServicePayment(input: {
     amount_eur: input.amountEur,
     method: input.method ?? 'cash',
     paid: true,
-    paid_at: new Date().toISOString(),
+    paid_at: input.paidAt ? new Date(input.paidAt).toISOString() : new Date().toISOString(),
     notes: input.notes ?? null,
   });
   if (error) return { error: error.message };
   revalidatePath(`/panel/ogrenciler/${input.studentId}`);
+  revalidatePath('/panel/odemeler');
+  return { ok: true };
+}
+
+// Ödeme kaydını sonradan düzenle (açıklama / tarih)
+export async function updatePayment(id: string, studentId: string, data: { notes?: string | null; paidAt?: string | null }) {
+  const { role, userId } = await getUserRole();
+  if (!userId || (role !== 'admin' && role !== 'instructor')) return { error: 'Yetkisiz' };
+  const payload: Record<string, unknown> = {};
+  if ('notes' in data) payload.notes = data.notes ?? null;
+  if (data.paidAt) payload.paid_at = new Date(data.paidAt).toISOString();
+  const db = createAdminClient();
+  const { error } = await db.from('payments').update(payload).eq('id', id);
+  if (error) return { error: error.message };
+  revalidatePath(`/panel/ogrenciler/${studentId}`);
   revalidatePath('/panel/odemeler');
   return { ok: true };
 }
