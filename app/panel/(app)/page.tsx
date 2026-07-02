@@ -78,7 +78,7 @@ export default async function PanelHomePage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard label="Aktif Öğrenci" value={stats.activeStudents} />
-        <StatCard label="Bekleyen Ön Kayıt" value={stats.pendingBookings} highlight />
+        <StatCard label="Bekleyen Site Talebi" value={stats.pendingBookings} highlight />
         <StatCard label="Son 30 Gün Onay" value={stats.confirmedLast30} />
       </div>
 
@@ -100,7 +100,7 @@ export default async function PanelHomePage() {
 
       <div className="bg-white rounded-2xl shadow-sm overflow-x-auto">
         <div className="px-6 py-4 border-b border-[#e4e9ee]">
-          <h2 className="font-semibold text-[#07283b]">Son Ön Kayıtlar</h2>
+          <h2 className="font-semibold text-[#07283b]">Son Site Talepleri</h2>
         </div>
         <table className="w-full text-sm">
           <thead className="bg-[#eef1f4] text-[#8497a1] text-xs uppercase tracking-wider">
@@ -127,7 +127,7 @@ export default async function PanelHomePage() {
             {recent.length === 0 && (
               <tr>
                 <td colSpan={4} className="px-6 py-6 text-center text-[#8497a1]">
-                  Henüz ön kayıt yok.
+                  Henüz site talebi yok.
                 </td>
               </tr>
             )}
