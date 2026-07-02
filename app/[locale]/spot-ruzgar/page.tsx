@@ -127,10 +127,13 @@ export default async function SpotRuzgarPage({
               Onshore rüzgâr demek, suyun içinde kaybolsan bile kıyıya döneceğin anlamına gelir. 50 metre boyunca sığ su demek, ilk düşüşlerinde ayağa kolayca kalkabileceğin anlamına gelir. 4 km trafiksiz koy demek, sadece gökyüzüne ve ufka odaklanabileceğin anlamına gelir.
             </p>
             <p style={{ fontSize: '17px', lineHeight: 1.75, color: '#3a5563', marginBottom: '20px' }}>
-              Rüzgâr molasında yoga, cafe’de kahvaltı, tuz gölünde flamingolar, milli parkta dalış, köy keşfi ve ikonik Gökçeada gün batımı — sadece kitesurf değil, baştan sona bir ada deneyimi.
+              Kapa gözünü ve adanın hayalini kur: güne sahilde yoga ile başla, cafe’de lezzetli bir kahvaltı yap, muhteşem rüzgârla suya çık ve molada 10 dakika ileride flamingoları ziyaret et. İstersen Milli Park’ta dalışa git ya da Rum köylerinde tarihe dokun.
+            </p>
+            <p style={{ fontSize: '17px', lineHeight: 1.75, color: '#3a5563', marginBottom: '20px' }}>
+              Özgür koyunlar, keçiler, atlar ve tavşanlar gelincik tarlalarında sana eşlik etsin; Ege’nin en güzel balıklarıyla güneşin en son battığı yerde buluş. Gece ateş başında Samanyolu’nu izlerken derin bir “oh” çekmeyi de unutma. Haydi sen de gel, maceranı başlat ve yaşa.
             </p>
             <p style={{ fontSize: '17px', lineHeight: 1.75, color: '#3a5563' }}>
-              Sezon Nisan’dan Kasım’a kadar sürer. Temmuz–Ekim yüksek sezondur: en güçlü ve en istikrarlı rüzgârlar, en uzun günler, en canlı ada hayatı.
+              Sezon Nisan’dan Kasım’a kadar sürer; Temmuz–Ekim yüksek sezondur. Sezon başı ve sonunda güney rüzgârları açığa eserse tedirgin olma — zodiac kurtarma botumuz her an emrinde.
             </p>
           </div>
         </section>
@@ -284,6 +287,56 @@ export default async function SpotRuzgarPage({
             <div style={{ position: 'relative', aspectRatio: '4/3', borderRadius: '18px', overflow: 'hidden' }}>
               <Image src="/images/spot-egitim-alani.jpg" alt="Volkite eğitim alanı — Gökçeada Kefaloz" fill style={{ objectFit: 'cover' }} sizes="(max-width:768px) 100vw, 50vw" />
             </div>
+          </div>
+        </section>
+
+        {/* Spot'tan kareler — eski site fotoğrafları */}
+        <section style={{ background: '#fbf6ec', padding: 'clamp(56px,7vw,96px) clamp(20px,5vw,72px)' }}>
+          <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
+            <div style={{ color: '#14b8cf', fontWeight: 800, fontSize: '13px', letterSpacing: '.22em', textTransform: 'uppercase', marginBottom: '16px' }}>
+              Spot’tan Kareler
+            </div>
+            <h2 style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: 'clamp(26px,3.5vw,44px)', lineHeight: 0.98, color: '#07283b', marginBottom: '36px' }}>
+              KEFALOZ KOYU
+            </h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: '14px' }}>
+              {[
+                { src: '/images/spot-kefaloz2.jpg', alt: 'Gökçeada Kefaloz Koyu' },
+                { src: '/images/spot-aydincik-kite.jpg', alt: 'Gökçeada Aydıncık kitesurf' },
+                { src: '/images/spot-plaji.jpg', alt: 'Kitesurf plajı — Gökçeada' },
+                { src: '/images/spot-sahil.jpg', alt: 'Kitesurf spotu sahili' },
+                { src: '/images/spot-egitim-alani2.jpg', alt: 'Volkite eğitim alanı' },
+                { src: '/images/spot-deck.jpg', alt: 'Volkite Gökçeada deck' },
+              ].map((img) => (
+                <div key={img.src} style={{ position: 'relative', aspectRatio: '4/3', borderRadius: '16px', overflow: 'hidden', border: '1px solid #ece1cc' }}>
+                  <Image src={img.src} alt={img.alt} fill style={{ objectFit: 'cover' }} sizes="(max-width:768px) 100vw, 400px" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Volkite Konfor Alanı — orijinal anlatı */}
+        <section style={{ background: '#07283b', color: '#fbf6ec', padding: 'clamp(56px,7vw,96px) clamp(20px,5vw,72px)' }}>
+          <div style={{ maxWidth: '860px', margin: '0 auto' }}>
+            <div style={{ color: '#14b8cf', fontWeight: 800, fontSize: '13px', letterSpacing: '.22em', textTransform: 'uppercase', marginBottom: '16px' }}>
+              Volkite Konfor Alanı
+            </div>
+            <h2 style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: 'clamp(28px,4vw,50px)', lineHeight: 0.98, marginBottom: '28px' }}>
+              NEYE İHTİYACIN VAR?
+            </h2>
+            <p style={{ color: '#bcd4de', fontSize: '17px', lineHeight: 1.8, marginBottom: '18px' }}>
+              24 saat esen rüzgâr yeter mi? Kaç knot istersen: 15, 20, 25, hatta 30–40! Dalga mı istersin, düz su mu — seç beğen, sadece suya gir.
+            </p>
+            <p style={{ color: '#bcd4de', fontSize: '17px', lineHeight: 1.8, marginBottom: '18px' }}>
+              Uzaktan çalışman mı gerekiyor? Elektrik ve internet bol, sen rahat ol. Acıktın mı, enfes bir kahveye ne dersin? Açık mutfağa göz atman yeterli — enerji için cheesecake’lerimizi kesin dene.
+            </p>
+            <p style={{ color: '#bcd4de', fontSize: '17px', lineHeight: 1.8, marginBottom: '18px' }}>
+              Biraz mola: sıcacık bir duş al, minderlere uzan, rahatla. Ama çok da uyuma — sunset ile akşam suyunu kaçırma! Unutma, burada hava kararana kadar kite yapılır. Giderken malzemeni depoya bırak, boşuna taşıma; akşam Surfer’s Parti var, sakın geç kalma.
+            </p>
+            <p style={{ color: '#9fc0cf', fontSize: '14px', lineHeight: 1.7, fontStyle: 'italic' }}>
+              Not: Rutin bir Volkite günü programıydı bu — lütfen kaydedin.
+            </p>
           </div>
         </section>
 
