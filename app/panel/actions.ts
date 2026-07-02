@@ -690,24 +690,68 @@ export async function generateBlogPost(id: string) {
   if (!notes) return { error: 'Önce konu notları yaz' };
   const media = ((post.media as unknown as { key: string; type: string }[]) ?? []).map((m, i) => ({ index: i + 1, type: m.type }));
 
-  const { generateBlogContent } = await import('@/lib/blog-ai');
-  const gen = await generateBlogContent({ draftNotes: notes, media });
+  const { generateBlogTR } = await import('@/lib/blog-ai');
+  const gen = await generateBlogTR({ draftNotes: notes, media });
   if (!gen.ok) return { error: gen.error };
+  const trDoc = gen.data;
 
   // Slug benzersizleştir
-  let slug = (gen.data.slug || slugify(gen.data.title?.tr ?? 'yazi')).slice(0, 70);
+  let slug = (trDoc.slug || slugify(trDoc.title || 'yazi')).slice(0, 70);
   const { data: clash } = await db.from('blog_posts').select('id').eq('slug', slug).neq('id', id).maybeSingle();
   if (clash) slug = `${slug}-${Math.floor(Date.now() % 100000)}`;
 
+  // Yalnız Türkçe sakla (çeviri onaydan sonra ayrı adımda)
+  const blocks = (trDoc.blocks ?? []).map((b) =>
+    b.type === 'img'
+      ? { type: 'img', index: b.index, caption: { tr: b.caption ?? '' } }
+      : { type: b.type, text: { tr: b.text ?? '' } }
+  );
   const { error } = await db
     .from('blog_posts')
     .update({
       slug,
-      title: gen.data.title,
-      excerpt: gen.data.excerpt,
-      blocks: gen.data.blocks,
-      instagram: gen.data.instagram,
+      title: { tr: trDoc.title },
+      excerpt: { tr: trDoc.excerpt },
+      blocks,
+      instagram: { caption: { tr: trDoc.instagram?.caption ?? '' }, hashtags: trDoc.instagram?.hashtags ?? [], mentions: trDoc.instagram?.mentions ?? [] },
     })
+    .eq('id', id);
+  if (error) return { error: error.message };
+  revalidatePath('/panel/blog');
+  revalidatePath(`/panel/blog/${id}`);
+  return { ok: true };
+}
+
+// Türkçe onaylandıktan sonra diğer dillere çevir
+export async function translateBlogPost(id: string) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  const { data: post } = await db.from('blog_posts').select('slug, title, excerpt, blocks, instagram').eq('id', id).maybeSingle();
+  if (!post) return { error: 'Yazı bulunamadı' };
+  const trTitle = (post.title as { tr?: string } | null)?.tr;
+  if (!trTitle) return { error: 'Önce Türkçe içerik üret' };
+
+  type LB = { type: string; text?: { tr?: string }; index?: number; caption?: { tr?: string } };
+  const ig = (post.instagram as { caption?: { tr?: string }; hashtags?: string[]; mentions?: string[] } | null) ?? {};
+  const trDoc = {
+    slug: String(post.slug ?? ''),
+    title: trTitle,
+    excerpt: (post.excerpt as { tr?: string } | null)?.tr ?? '',
+    blocks: ((post.blocks as unknown as LB[]) ?? []).map((b) =>
+      b.type === 'img'
+        ? { type: 'img' as const, index: b.index ?? 1, caption: b.caption?.tr ?? '' }
+        : { type: (b.type as 'h2' | 'p' | 'quote'), text: b.text?.tr ?? '' }
+    ),
+    instagram: { caption: ig.caption?.tr ?? '', hashtags: ig.hashtags ?? [], mentions: ig.mentions ?? [] },
+  };
+
+  const { translateBlog } = await import('@/lib/blog-ai');
+  const res = await translateBlog(trDoc);
+  if (!res.ok) return { error: res.error };
+  const { error } = await db
+    .from('blog_posts')
+    .update({ title: res.data.title, excerpt: res.data.excerpt, blocks: res.data.blocks, instagram: res.data.instagram })
     .eq('id', id);
   if (error) return { error: error.message };
   revalidatePath('/panel/blog');

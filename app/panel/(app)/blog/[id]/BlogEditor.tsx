@@ -3,7 +3,7 @@
 import { useState, useRef, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  updateBlogNotes, generateBlogPost, publishBlogPost, deleteBlogPost,
+  updateBlogNotes, generateBlogPost, translateBlogPost, publishBlogPost, deleteBlogPost,
 } from '../../../actions';
 
 type Media = { key: string; type: string };
@@ -31,6 +31,7 @@ export default function BlogEditor({ post, publicBase }: { post: Post; publicBas
 
   const ig = post.instagram as { caption?: { tr?: string; en?: string }; hashtags?: string[]; mentions?: string[] };
   const hasContent = !!post.title?.tr;
+  const translated = !!post.title?.en;
 
   async function upload(files: FileList) {
     setBusy(true);
@@ -64,6 +65,16 @@ export default function BlogEditor({ post, publicBase }: { post: Post; publicBas
       await updateBlogNotes(post.id, notes);
       const res = await generateBlogPost(post.id);
       if (res?.error) setMsg(`AI hatası: ${res.error}`);
+      router.refresh();
+    });
+  }
+
+  function translate() {
+    setMsg('');
+    startTransition(async () => {
+      const res = await translateBlogPost(post.id);
+      if (res?.error) setMsg(`Çeviri hatası: ${res.error}`);
+      else setMsg('Diğer dillere çevrildi ✓');
       router.refresh();
     });
   }
@@ -141,10 +152,25 @@ export default function BlogEditor({ post, publicBase }: { post: Post; publicBas
           className="w-full border border-[#e4e9ee] rounded-lg px-3 py-2 text-sm resize-none"
         />
         <button type="button" onClick={generate} disabled={pending || busy || !notes.trim()} className="bg-[#ff6a3d] text-white font-bold text-sm px-5 py-2.5 rounded-lg disabled:opacity-60">
-          {pending ? 'AI yazıyor…' : '✨ AI ile Oluştur'}
+          {pending ? 'AI yazıyor…' : hasContent ? '↻ Türkçe’yi Yeniden Üret' : '✨ AI ile Oluştur (Türkçe)'}
         </button>
-        {hasContent && <p className="text-xs text-[#8497a1]">İçerik üretildi. Yeniden çalıştırabilir ya da notları değiştirip tekrar üretebilirsin.</p>}
+        {hasContent && <p className="text-xs text-[#8497a1]">Önce Türkçe üretilir. Aşağıdaki önizlemeyi onayladıktan sonra diğer dillere çevir.</p>}
       </div>
+
+      {/* Türkçe onayı sonrası çeviri */}
+      {hasContent && (
+        <div className="bg-white rounded-2xl shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-[#07283b] text-sm">Diğer Diller</h2>
+            <p className="text-xs text-[#8497a1] mt-0.5">
+              {translated ? 'EN / BG / RO çevirileri hazır ✓' : 'Henüz yalnızca Türkçe. Onayladıysan çevir.'}
+            </p>
+          </div>
+          <button type="button" onClick={translate} disabled={pending} className="bg-[#14b8cf] text-[#062131] font-bold text-sm px-5 py-2.5 rounded-lg disabled:opacity-60">
+            {pending ? 'Çevriliyor…' : translated ? '↻ Çevirileri Güncelle' : '🌐 Diğer Dillere Çevir'}
+          </button>
+        </div>
+      )}
 
       {/* Üretilen içerik önizleme */}
       {hasContent && (
