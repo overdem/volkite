@@ -143,6 +143,116 @@ export async function togglePaymentPaid(paymentId: string, paid: boolean, studen
   return { ok: true };
 }
 
+// ─── Hizmet kataloğu (admin) ──────────────────────────────────────────────────
+
+export async function createCatalogItem(data: Record<string, unknown>) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  const { error } = await db.from('service_catalog').insert(data);
+  if (error) return { error: error.message };
+  revalidatePath('/panel/ayarlar');
+  return { ok: true };
+}
+
+export async function updateCatalogItem(id: string, data: Record<string, unknown>) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  const { error } = await db.from('service_catalog').update(data).eq('id', id);
+  if (error) return { error: error.message };
+  revalidatePath('/panel/ayarlar');
+  return { ok: true };
+}
+
+export async function deleteCatalogItem(id: string) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  await db.from('service_catalog').delete().eq('id', id);
+  revalidatePath('/panel/ayarlar');
+  return { ok: true };
+}
+
+// ─── Öğrenci hizmetleri + kısmi ödeme ────────────────────────────────────────
+
+export async function addStudentService(studentId: string, data: {
+  catalog_id?: string | null;
+  kind: string;
+  name: string;
+  qty?: number;
+  unit_price_eur?: number;
+  total_eur?: number;
+  notes?: string | null;
+}) {
+  const { role, userId } = await getUserRole();
+  if (!userId || (role !== 'admin' && role !== 'instructor')) return { error: 'Yetkisiz' };
+  const qty = data.qty ?? 1;
+  const unit = data.unit_price_eur ?? 0;
+  const total = data.total_eur ?? qty * unit;
+  const db = createAdminClient();
+  const { error } = await db.from('student_services').insert({
+    student_id: studentId,
+    catalog_id: data.catalog_id ?? null,
+    kind: data.kind,
+    name: data.name,
+    qty,
+    unit_price_eur: unit,
+    total_eur: total,
+    notes: data.notes ?? null,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/panel/ogrenciler/${studentId}`);
+  revalidatePath('/panel/odemeler');
+  return { ok: true };
+}
+
+export async function deleteStudentService(id: string, studentId: string) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  await db.from('student_services').delete().eq('id', id);
+  revalidatePath(`/panel/ogrenciler/${studentId}`);
+  revalidatePath('/panel/odemeler');
+  return { ok: true };
+}
+
+export async function addServicePayment(input: {
+  serviceId: string;
+  studentId: string;
+  amountEur: number;
+  method?: string;
+  notes?: string | null;
+}) {
+  const { role, userId } = await getUserRole();
+  if (!userId || (role !== 'admin' && role !== 'instructor')) return { error: 'Yetkisiz' };
+  if (!(input.amountEur > 0)) return { error: 'Geçerli tutar gir' };
+  const db = createAdminClient();
+  const { error } = await db.from('payments').insert({
+    student_id: input.studentId,
+    service_id: input.serviceId,
+    amount_eur: input.amountEur,
+    method: input.method ?? 'cash',
+    paid: true,
+    paid_at: new Date().toISOString(),
+    notes: input.notes ?? null,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/panel/ogrenciler/${input.studentId}`);
+  revalidatePath('/panel/odemeler');
+  return { ok: true };
+}
+
+export async function deletePayment(id: string, studentId: string) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  await db.from('payments').delete().eq('id', id);
+  revalidatePath(`/panel/ogrenciler/${studentId}`);
+  revalidatePath('/panel/odemeler');
+  return { ok: true };
+}
+
 // ─── Settings ─────────────────────────────────────────────────────────────────
 
 export async function updateSiteSettings(data: Record<string, unknown>) {

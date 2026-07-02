@@ -1,8 +1,12 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createAdminClient, getUserRole } from '@/lib/supabase-server';
-import PaymentRow from './PaymentRow';
 
-type SearchParams = { paid?: string };
+type SearchParams = { status?: string };
+
+const KIND_LABEL: Record<string, string> = {
+  package: 'Paket', camp: 'Kamp', rental: 'Kiralama', lesson: 'Ders', other: 'Diğer',
+};
 
 export default async function OdemelerPage({
   searchParams,
@@ -12,39 +16,58 @@ export default async function OdemelerPage({
   const { role } = await getUserRole();
   if (role !== 'admin') redirect('/panel');
 
-  const { paid } = await searchParams;
+  const { status } = await searchParams;
 
   const db = createAdminClient();
-  let q = db
-    .from('payments')
-    .select('id, student_id, amount_eur, type, method, paid, paid_at, notes, students(name)')
-    .order('paid_at', { ascending: false, nullsFirst: false })
-    .limit(500);
-  if (paid === 'yes') q = q.eq('paid', true);
-  if (paid === 'no') q = q.eq('paid', false);
+  const { data: rows } = await db
+    .from('student_services')
+    .select('id, kind, name, total_eur, student_id, students(name), payments(amount_eur)')
+    .order('created_at', { ascending: false })
+    .limit(1000);
 
-  const { data: rows } = await q;
+  const services = (rows ?? []).map((r) => {
+    const total = Number(r.total_eur ?? 0);
+    const paid = ((r.payments as unknown as { amount_eur: number | null }[]) ?? []).reduce(
+      (s, p) => s + Number(p.amount_eur ?? 0),
+      0
+    );
+    return {
+      id: String(r.id),
+      studentId: String(r.student_id ?? ''),
+      studentName: (r.students as unknown as { name?: string } | null)?.name ?? '—',
+      kind: String(r.kind ?? 'other'),
+      name: String(r.name ?? '—'),
+      total,
+      paid,
+      remaining: total - paid,
+    };
+  });
 
-  const totalPaid = (rows ?? []).filter((r) => r.paid).reduce((s, r) => s + Number(r.amount_eur ?? 0), 0);
-  const totalDue = (rows ?? []).filter((r) => !r.paid).reduce((s, r) => s + Number(r.amount_eur ?? 0), 0);
+  const filtered = services.filter((s) =>
+    status === 'open' ? s.remaining > 0 : status === 'closed' ? s.remaining <= 0 : true
+  );
+
+  const totalAll = services.reduce((s, r) => s + r.total, 0);
+  const paidAll = services.reduce((s, r) => s + r.paid, 0);
+  const dueAll = totalAll - paidAll;
 
   return (
     <div className="p-4 md:p-8 space-y-6">
       <header>
         <p className="text-xs uppercase tracking-wider text-[#14b8cf] font-bold">Ödemeler</p>
-        <h1 className="text-2xl font-bold text-[#07283b]">Tüm Ödemeler</h1>
+        <h1 className="text-2xl font-bold text-[#07283b]">Hizmet & Ödeme Takibi</h1>
       </header>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card label="Tahsil Edildi" value={`${totalPaid.toFixed(0)} €`} color="text-green-700" />
-        <Card label="Bekleyen" value={`${totalDue.toFixed(0)} €`} color="text-yellow-700" />
-        <Card label="Kayıt Sayısı" value={String(rows?.length ?? 0)} color="text-[#07283b]" />
+        <Card label="Toplam Bedel" value={`${totalAll.toFixed(0)} €`} color="text-[#07283b]" />
+        <Card label="Tahsil Edilen" value={`${paidAll.toFixed(0)} €`} color="text-green-700" />
+        <Card label="Kalan" value={`${dueAll.toFixed(0)} €`} color="text-yellow-700" />
       </div>
 
       <div className="flex gap-2 text-sm">
-        <Filter href="/panel/odemeler" label="Tümü" active={!paid} />
-        <Filter href="/panel/odemeler?paid=no" label="Bekleyen" active={paid === 'no'} />
-        <Filter href="/panel/odemeler?paid=yes" label="Tahsil Edildi" active={paid === 'yes'} />
+        <Filter href="/panel/odemeler" label="Tümü" active={!status} />
+        <Filter href="/panel/odemeler?status=open" label="Bakiyeli" active={status === 'open'} />
+        <Filter href="/panel/odemeler?status=closed" label="Kapandı" active={status === 'closed'} />
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm overflow-x-auto">
@@ -52,35 +75,40 @@ export default async function OdemelerPage({
           <thead className="bg-[#eef1f4] text-[#8497a1] text-xs uppercase tracking-wider">
             <tr>
               <th className="px-4 py-3 text-left">Öğrenci</th>
-              <th className="px-4 py-3 text-left">Tip</th>
-              <th className="px-4 py-3 text-left">Yöntem</th>
-              <th className="px-4 py-3 text-right">Tutar</th>
+              <th className="px-4 py-3 text-left">Hizmet</th>
+              <th className="px-4 py-3 text-right">Toplam</th>
+              <th className="px-4 py-3 text-right">Ödenen</th>
+              <th className="px-4 py-3 text-right">Kalan</th>
               <th className="px-4 py-3 text-left">Durum</th>
-              <th className="px-4 py-3 text-left">Tarih</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#e4e9ee]">
-            {(rows ?? []).map((r) => {
-              const name = (r.students as unknown as { name?: string } | null)?.name ?? '—';
-              return (
-                <PaymentRow
-                  key={String(r.id)}
-                  id={String(r.id)}
-                  studentId={String(r.student_id ?? '')}
-                  studentName={name}
-                  type={String(r.type ?? '—')}
-                  method={String(r.method ?? '—')}
-                  amount={Number(r.amount_eur ?? 0)}
-                  paid={!!r.paid}
-                  paidAt={r.paid_at as string | null}
-                />
-              );
-            })}
-            {(!rows || rows.length === 0) && (
-              <tr>
-                <td colSpan={6} className="px-6 py-8 text-center text-[#8497a1]">
-                  Kayıt yok.
+            {filtered.map((r) => (
+              <tr key={r.id} className="hover:bg-[#f5f7f9]">
+                <td className="px-4 py-3 font-medium text-[#07283b]">
+                  <Link href={`/panel/ogrenciler/${r.studentId}`} className="hover:text-[#14b8cf]">{r.studentName}</Link>
                 </td>
+                <td className="px-4 py-3 text-[#3a5563]">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#eef1f4] text-[#3a5563] mr-1.5">
+                    {KIND_LABEL[r.kind] ?? r.kind}
+                  </span>
+                  {r.name}
+                </td>
+                <td className="px-4 py-3 text-right text-[#07283b]">{r.total}€</td>
+                <td className="px-4 py-3 text-right text-green-700">{r.paid}€</td>
+                <td className="px-4 py-3 text-right font-semibold text-[#07283b]">{r.remaining}€</td>
+                <td className="px-4 py-3">
+                  {r.remaining <= 0 ? (
+                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Kapandı</span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">Bakiye</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {filtered.length === 0 && (
+              <tr>
+                <td colSpan={6} className="px-6 py-8 text-center text-[#8497a1]">Kayıt yok.</td>
               </tr>
             )}
           </tbody>
