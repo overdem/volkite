@@ -15,7 +15,8 @@ const DAY_LABELS: Record<number, string> = {
 
 type Item = { id: string; studentName: string; studentLevel: string | null; instructorName: string | null; status: string };
 type HourGroup = { hour: string; windKn: number | null; dir: string | null; bucket: HourBucket | undefined; items: Item[] };
-type Day = { date: string; avgKn: number; dir: string | null; hours: HourGroup[] };
+type WindHour = { hour: string; kn: number; dir: string; bucket: HourBucket | undefined };
+type Day = { date: string; avgKn: number; dir: string | null; hours: HourGroup[]; windHours: WindHour[] };
 
 // Veri yükleme — impure (Date) çağrılar component render'ında olmasın diye
 // module-scope helper'a taşındı.
@@ -105,6 +106,17 @@ async function loadSchedule(instructorId?: string) {
       : 0;
     const dir = dayHours.length ? dayHours[Math.floor(dayHours.length / 2)].dir : null;
 
+    // Günün saatlik rüzgârı (hocalar bol saatleri buradan görür)
+    const windHours: WindHour[] = dayHours
+      .slice()
+      .sort((a, b) => a.hour - b.hour)
+      .map((h) => ({
+        hour: String(h.hour).padStart(2, '0'),
+        kn: h.speed_kn,
+        dir: h.dir,
+        bucket: generalBand ? scoreHour(h, generalBand) : undefined,
+      }));
+
     const hm = byDayHour.get(date);
     const hours: HourGroup[] = hm
       ? Array.from(hm.entries())
@@ -121,7 +133,7 @@ async function loadSchedule(instructorId?: string) {
           })
       : [];
 
-    return { date, avgKn, dir, hours };
+    return { date, avgKn, dir, hours, windHours };
   });
 
   return { days, current, capacity };
@@ -159,6 +171,22 @@ export default async function TodaySchedule({ instructorId }: { instructorId?: s
                 ~{day.avgKn} kn{day.dir ? ` · ${day.dir}` : ''}
               </span>
             </div>
+
+            {/* Günün rüzgâr saatleri — bol (yeşil) saatler öne çıkar */}
+            {day.windHours.length > 0 && (
+              <div className="px-4 md:px-6 py-2 border-b border-[#e4e9ee] flex gap-1 overflow-x-auto">
+                {day.windHours.map((w) => (
+                  <div
+                    key={w.hour}
+                    title={`${w.hour}:00 · ${w.kn} kn · ${w.dir}`}
+                    className={`text-center rounded px-1.5 py-1 shrink-0 ${w.bucket ? BUCKET_COLOR[w.bucket] : 'bg-[#eef1f4] text-[#8497a1]'}`}
+                  >
+                    <div className="text-[9px] font-bold leading-tight">{w.hour}</div>
+                    <div className="text-[11px] font-bold leading-tight">{w.kn}</div>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {day.hours.length === 0 ? (
               <div className="px-6 py-4 text-center text-[#8497a1] text-sm">Planlı ders yok.</div>

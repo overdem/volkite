@@ -10,7 +10,7 @@ export const NAV = [
   { href: '/panel/sohbetler', label: 'Sohbetler' },
   { href: '/panel/ogrenciler', label: 'Öğrenciler' },
   { href: '/panel/hocalar', label: 'Hocalar' },
-  { href: '/panel/odemeler', label: 'Ödemeler' },
+  { href: '/panel/odemeler', label: 'Hizmetler' },
   { href: '/panel/medya', label: 'Medya' },
   { href: '/panel/ayarlar', label: 'Ayarlar' },
 ];
