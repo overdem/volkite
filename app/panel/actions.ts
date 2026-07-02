@@ -654,3 +654,105 @@ export async function createStudentForInstructor(formData: FormData) {
   revalidatePath('/panel');
   return { ok: true, studentId: student.id };
 }
+
+// ─── Blog (admin + AI) ────────────────────────────────────────────────────────
+
+export async function createBlogPost() {
+  const { role, userId } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from('blog_posts')
+    .insert({ status: 'draft', author: userId })
+    .select('id')
+    .single();
+  if (error) return { error: error.message };
+  revalidatePath('/panel/blog');
+  return { ok: true, id: data.id as string };
+}
+
+export async function updateBlogNotes(id: string, notes: string) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  const { error } = await db.from('blog_posts').update({ draft_notes: notes }).eq('id', id);
+  if (error) return { error: error.message };
+  return { ok: true };
+}
+
+export async function generateBlogPost(id: string) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  const { data: post } = await db.from('blog_posts').select('draft_notes, media').eq('id', id).maybeSingle();
+  if (!post) return { error: 'Yazı bulunamadı' };
+  const notes = String(post.draft_notes ?? '').trim();
+  if (!notes) return { error: 'Önce konu notları yaz' };
+  const media = ((post.media as unknown as { key: string; type: string }[]) ?? []).map((m, i) => ({ index: i + 1, type: m.type }));
+
+  const { generateBlogContent } = await import('@/lib/blog-ai');
+  const gen = await generateBlogContent({ draftNotes: notes, media });
+  if (!gen.ok) return { error: gen.error };
+
+  // Slug benzersizleştir
+  let slug = (gen.data.slug || slugify(gen.data.title?.tr ?? 'yazi')).slice(0, 70);
+  const { data: clash } = await db.from('blog_posts').select('id').eq('slug', slug).neq('id', id).maybeSingle();
+  if (clash) slug = `${slug}-${Math.floor(Date.now() % 100000)}`;
+
+  const { error } = await db
+    .from('blog_posts')
+    .update({
+      slug,
+      title: gen.data.title,
+      excerpt: gen.data.excerpt,
+      blocks: gen.data.blocks,
+      instagram: gen.data.instagram,
+    })
+    .eq('id', id);
+  if (error) return { error: error.message };
+  revalidatePath('/panel/blog');
+  revalidatePath(`/panel/blog/${id}`);
+  return { ok: true };
+}
+
+export async function updateBlogPost(id: string, data: Record<string, unknown>) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  const { error } = await db.from('blog_posts').update(data).eq('id', id);
+  if (error) return { error: error.message };
+  revalidatePath('/panel/blog');
+  revalidatePath(`/panel/blog/${id}`);
+  return { ok: true };
+}
+
+export async function publishBlogPost(id: string, publish: boolean) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  const { data: post } = await db.from('blog_posts').select('slug, title').eq('id', id).maybeSingle();
+  if (publish && (!post?.slug)) return { error: 'Yayınlamadan önce AI ile içerik üret' };
+  const { error } = await db
+    .from('blog_posts')
+    .update({ status: publish ? 'published' : 'draft', published_at: publish ? new Date().toISOString() : null })
+    .eq('id', id);
+  if (error) return { error: error.message };
+  revalidatePath('/panel/blog');
+  revalidatePath(`/panel/blog/${id}`);
+  return { ok: true };
+}
+
+export async function deleteBlogPost(id: string) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  const { data: post } = await db.from('blog_posts').select('media').eq('id', id).maybeSingle();
+  await db.from('blog_posts').delete().eq('id', id);
+  const media = (post?.media as unknown as { key: string }[]) ?? [];
+  if (media.length) {
+    const { deleteObject } = await import('@/lib/r2');
+    for (const m of media) if (m.key) await deleteObject(m.key);
+  }
+  revalidatePath('/panel/blog');
+  return { ok: true };
+}
