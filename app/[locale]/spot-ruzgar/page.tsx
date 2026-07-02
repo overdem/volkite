@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import Nav from '@/components/Nav';
+import Footer from '@/components/Footer';
 
 export async function generateMetadata({
   params,
@@ -89,29 +90,47 @@ export default async function SpotRuzgarPage({
             <h1 style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: 'clamp(40px,6vw,84px)', lineHeight: 0.95, marginBottom: '22px' }}>
               {t('h1')}
             </h1>
-            <p style={{ color: '#9fc0cf', fontSize: 'clamp(15px,1.8vw,18px)', lineHeight: 1.6, maxWidth: '620px' }}>
+            <p style={{ color: '#dceaf0', fontSize: 'clamp(16px,1.9vw,20px)', lineHeight: 1.6, maxWidth: '620px', marginBottom: '30px' }}>
               {t('subtitle')}
             </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+              {[
+                ['Rüzgâr', '15–25 kn'],
+                ['Yön', 'Onshore Poyraz'],
+                ['Sezon', 'Nisan–Kasım'],
+              ].map(([label, val]) => (
+                <div key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.2)', borderRadius: '999px', padding: '8px 16px', backdropFilter: 'blur(6px)' }}>
+                  <span style={{ fontSize: '13px', color: '#dceaf0' }}>{label}</span>
+                  <span style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: '16px', color: '#14b8cf' }}>{val}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
         {/* Poetic opening */}
         <section style={{ background: '#fbf6ec', padding: 'clamp(56px,7vw,96px) clamp(20px,5vw,72px)' }}>
-          <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-            <div style={{ color: '#14b8cf', fontWeight: 800, fontSize: '13px', letterSpacing: '.22em', textTransform: 'uppercase', marginBottom: '24px' }}>
-              Gökçeada’yı Keşfet
+          <div style={{ maxWidth: '820px', margin: '0 auto' }}>
+            <div style={{ color: '#14b8cf', fontWeight: 800, fontSize: '13px', letterSpacing: '.22em', textTransform: 'uppercase', marginBottom: '20px' }}>
+              Neden Gökçeada?
             </div>
+            <h2 style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: 'clamp(28px,4vw,48px)', lineHeight: 1, color: '#07283b', marginBottom: '22px' }}>
+              KİTESURF İÇİN NEDEN GÖKÇEADA’DAYIZ?
+            </h2>
             <p style={{ fontSize: '20px', lineHeight: 1.8, color: '#3a5563', marginBottom: '24px', fontStyle: 'italic' }}>
-              Evden çıkıp maceraya atılmak istiyorsan, Gökçeada tam sana göre. Türkiye’nin en büyük adası, en az kalabalık köyü, en güçlü poyrazı.
+              Türkiye’nin en büyük adası, en az kalabalık köyü, en güçlü poyrazı. Eski adı Imroz — “rüzgârlı ada”. Poseidon’un atlarını dinlendirdiği yerde rüzgârı avuçlarında hissedersin.
             </p>
             <p style={{ fontSize: '17px', lineHeight: 1.75, color: '#3a5563', marginBottom: '20px' }}>
-              Kefaloz Koyu’na ayak bastığında, rüzgarın seni nasıl karşıladığını hissedersin. Poyraz her sabah aynı sadakatle eser — güneş doğduğunda başlar, gün batar bitmez güçlenir. Bu güvenilir döngü, kitesurf öğrenmek için dünyanın en iyi koşullarından birini yaratır.
+              Biz ekip olarak bu rüzgâra vurulduk; 14 yıldır maceranın içinde, kitesurf ile yaşamaya devam ediyoruz. Arabanı park edersin, 30 metre sonra Volkite’dasın — poyraz seni her sabah aynı sadakatle karşılar.
             </p>
             <p style={{ fontSize: '17px', lineHeight: 1.75, color: '#3a5563', marginBottom: '20px' }}>
-              Onshore rüzgar demek, suyun içinde kaybolsan bile kıyıya döneceğin anlamına gelir. 50 metre boyunca sığ su demek, ilk düşüşlerinde ayağa kolayca kalkabileceğin anlamına gelir. 4 km trafiksiz koy demek, sadece gökyüzüne ve ufka odaklanabileceğin anlamına gelir.
+              Onshore rüzgâr demek, suyun içinde kaybolsan bile kıyıya döneceğin anlamına gelir. 50 metre boyunca sığ su demek, ilk düşüşlerinde ayağa kolayca kalkabileceğin anlamına gelir. 4 km trafiksiz koy demek, sadece gökyüzüne ve ufka odaklanabileceğin anlamına gelir.
+            </p>
+            <p style={{ fontSize: '17px', lineHeight: 1.75, color: '#3a5563', marginBottom: '20px' }}>
+              Rüzgâr molasında yoga, cafe’de kahvaltı, tuz gölünde flamingolar, milli parkta dalış, köy keşfi ve ikonik Gökçeada gün batımı — sadece kitesurf değil, baştan sona bir ada deneyimi.
             </p>
             <p style={{ fontSize: '17px', lineHeight: 1.75, color: '#3a5563' }}>
-              Sezon Nisan’dan Kasım’a kadar sürer. Temmuz-Ekim yüksek sezondur: en güçlü ve en istikrarlı rüzgarlar, en uzun günler, en canlı ada hayatı.
+              Sezon Nisan’dan Kasım’a kadar sürer. Temmuz–Ekim yüksek sezondur: en güçlü ve en istikrarlı rüzgârlar, en uzun günler, en canlı ada hayatı.
             </p>
           </div>
         </section>
@@ -264,13 +283,29 @@ export default async function SpotRuzgarPage({
             </div>
             <div style={{ position: 'relative', aspectRatio: '4/3', borderRadius: '18px', overflow: 'hidden' }}>
               <Image src="/images/spot-egitim-alani.jpg" alt="Volkite eğitim alanı — Gökçeada Kefaloz" fill style={{ objectFit: 'cover' }} sizes="(max-width:768px) 100vw, 50vw" />
-              <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: 'monospace', fontSize: '13px', letterSpacing: '.1em', color: 'rgba(255,255,255,.3)', textTransform: 'uppercase' }}>
-                GÖKÇEADA
-              </div>
             </div>
           </div>
         </section>
+
+        {/* Final CTA */}
+        <section style={{ background: '#062131', color: '#fbf6ec', padding: 'clamp(56px,7vw,96px) clamp(20px,5vw,72px)', textAlign: 'center' }}>
+          <div style={{ maxWidth: '720px', margin: '0 auto' }}>
+            <h2 style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: 'clamp(30px,4vw,54px)', lineHeight: 1, marginBottom: '18px' }}>
+              POYRAZ SENİ BEKLİYOR
+            </h2>
+            <p style={{ color: '#9fc0cf', fontSize: '17px', lineHeight: 1.6, marginBottom: '32px' }}>
+              Gökçeada’da bir kite tatili için en iyi tarihleri rüzgâra göre birlikte belirleyelim. Asistanımıza yaz ya da bizi ara.
+            </p>
+            <Link
+              href="/#iletisim"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', background: '#ff6a3d', color: '#fff', fontWeight: 800, padding: '16px 34px', borderRadius: '12px', textDecoration: 'none', fontSize: '17px', boxShadow: '0 14px 34px -10px rgba(255,106,61,.7)' }}
+            >
+              Kayıt Yaptır →
+            </Link>
+          </div>
+        </section>
       </main>
+      <Footer />
     </>
   );
 }
