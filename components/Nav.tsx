@@ -342,6 +342,15 @@ export default function Nav() {
           .navlinks { display: flex !important; }
           .hamburger { display: none !important; }
         }
+        /* Mobil: üstte sadece logo + dil + hamburger; CTA menüde */
+        @media (max-width: 1023px) {
+          .vk-nav { gap: 10px; padding: 12px clamp(14px,4vw,56px); }
+          .vk-nav--scrolled { padding-top: 9px; padding-bottom: 9px; }
+          .vk-cta { display: none; }
+          .vk-right { gap: 8px; }
+          .vk-logo-img { height: 34px; }
+          .vk-nav--scrolled .vk-logo-img { height: 32px; }
+        }
       `}</style>
     </nav>
   );
