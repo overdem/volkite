@@ -15,7 +15,7 @@
   "hero": {
     "kicker": "GÖKÇEADA · KEFALOZ KOYU",
     "title": "RÜZGARI YAKALA",
-    "sub": "Türkiye'nin en köklü kiteboard okulu. 21 yıllık tecrübe, senenin 300 günü rüzgar ve Kefaloz koyunun ilk okulu olmanın deneyimiyle suya ilk adımını at.",
+    "sub": "Türkiye'nin en köklü kiteboard okulu. 25 yıllık tecrübe, senenin 300 günü rüzgar ve Kefaloz koyunun ilk okulu olmanın deneyimiyle suya ilk adımını at.",
     "btn1": "Eğitime Başla",
     "btn2": "Tanıtım Filmi",
     "liveNow": "Şu an Kefaloz"
@@ -46,7 +46,7 @@
     "kicker": "BİZ KİMİZ?",
     "title": "HAYATIMIZI RÜZGARA VE SUYA ADADIK",
     "read_more": "Hakkımızda →",
-    "body1": "Herşeyi geride bırakıp cittaslow Gökçeada'da kitesurf eğitimi alabileceğiniz Volkite Kiteboard Okulunu kurduk. 21 senelik uçurtma sörfü tecrübemizle Kefaloz koyundayız.",
+    "body1": "Herşeyi geride bırakıp cittaslow Gökçeada'da kitesurf eğitimi alabileceğiniz Volkite Kiteboard Okulunu kurduk. 25 senelik uçurtma sörfü tecrübemizle Kefaloz koyundayız.",
     "body2": "Yerimiz, bir kiteboardcunun tüm ihtiyaçlarını adım atma mesafesinde karşılamak üzere tasarlandı. İngilizce, İspanyolca, Arapça, Fransızca ve İtalyanca eğitim verebiliyoruz.",
     "link": "Eğitime başla",
     "years": "Yıl",
@@ -333,7 +333,7 @@
   },
   "meta": {
     "title": "Volkite Kitesurf Okulu | Gökçeada",
-    "description": "Gökçeada'nın en köklü kitesurf okulu. 21 yıllık deneyim, TYF KB5/KB4 sertifikalı eğitmenler, Kefaloz Koyunda profesyonel eğitim."
+    "description": "Gökçeada'nın en köklü kitesurf okulu. 25 yıllık deneyim, TYF KB5/KB4 sertifikalı eğitmenler, Kefaloz Koyunda profesyonel eğitim."
   },
   "lessons_page": {
     "h1": "EĞİTİM PROGRAMLARI",
@@ -502,7 +502,7 @@
     "kicker": "VOLKITE",
     "slogan": "Hayatımızı rüzgâra ve suya adadık.",
     "story_title": "HİKÂYEMİZ",
-    "story": "Volkite, 2000 yılında İstanbul Burç Beach'te yelken, katamaran, wakeboard ve kiteboard okulu olarak başladı. 2008'de Gökçeada'yı keşfettik, 2010'da tamamen Kefaloz koyuna taşındık. Türkiye'nin en köklü kiteboard okulu — 21 yıl, onlarca eğitmen, binlerce öğrenci.",
+    "story": "Volkite, 2000 yılında İstanbul Burç Beach'te yelken, katamaran, wakeboard ve kiteboard okulu olarak başladı. 2008'de Gökçeada'yı keşfettik, 2010'da tamamen Kefaloz koyuna taşındık. Türkiye'nin en köklü kiteboard okulu — 25 yıl, onlarca eğitmen, binlerce öğrenci.",
     "history_title": "TARİHÇE",
     "history": [
       {
@@ -530,7 +530,7 @@
         "text": "Çamlıca Kitesurf Challenge I–II–III (120+ sporcu)."
       },
       {
-        "year": "2021+",
+        "year": "2026+",
         "text": "Onlarca eğitmen, binlerce öğrenci. TYF KB5 & KB4 sertifikalı."
       }
     ],

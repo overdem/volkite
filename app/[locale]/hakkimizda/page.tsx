@@ -27,7 +27,7 @@ const historyItems = [
   { year: '2013–2014', text: 'Öğrenci sayısı yılda 200\'ü aştı. Türkiye, Bulgaristan ve Romanya\'dan düzenli gruplar gelmeye başladı.' },
   { year: '2014–2016', text: 'Masaj & wellness hizmetleri eklendi. Spor masajı ve yoğun antrenman sonrası toparlanma programları geliştirildi.' },
   { year: '2013–2015', text: 'Çocuk ve gençlik kitesurf kampları düzenlenmeye başlandı. En genç mezun 9 yaşında.' },
-  { year: '2000–2021', text: '21 yılda 2 000\'den fazla öğrenci yetiştirdik. Farklı milliyetlerden, farklı yaşlardan, aynı heyecanla.' },
+  { year: '2000–2026', text: '25 yılda 2 000\'den fazla öğrenci yetiştirdik. Farklı milliyetlerden, farklı yaşlardan, aynı heyecanla.' },
 ];
 
 const kiteTeam = [
@@ -73,7 +73,7 @@ export default async function HakkimizdaPage({
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
               {[
-                ['Deneyim', '21 yıl'],
+                ['Deneyim', '25 yıl'],
                 ['Mezun', '2 000+'],
                 ['Belge', 'TYF KB5'],
               ].map(([label, val]) => (
@@ -90,10 +90,10 @@ export default async function HakkimizdaPage({
         <section style={{ background: '#fbf6ec', padding: 'clamp(56px,7vw,96px) clamp(20px,5vw,72px)' }}>
           <div style={{ maxWidth: '800px', margin: '0 auto' }}>
             <div style={{ color: '#14b8cf', fontWeight: 800, fontSize: '13px', letterSpacing: '.22em', textTransform: 'uppercase', marginBottom: '24px' }}>
-              21 Yılın Hikayesi
+              25 Yılın Hikayesi
             </div>
             <p style={{ fontSize: '18px', lineHeight: 1.8, color: '#3a5563', marginBottom: '20px' }}>
-              Volkite Kiteboard Okulu olarak 21. yılımızı kutluyoruz! Biz eksilmeyen sporcu ruhumuz ve 21 senelik eğitmenlik deneyimimizle her geçen yıl kendimizi daha da geliştirerek, öğrencilerimize en iyi kitesurf deneyimini sunmayı hedefliyoruz.
+              Volkite Kiteboard Okulu olarak 25. yılımızı kutluyoruz! Biz eksilmeyen sporcu ruhumuz ve 25 senelik eğitmenlik deneyimimizle her geçen yıl kendimizi daha da geliştirerek, öğrencilerimize en iyi kitesurf deneyimini sunmayı hedefliyoruz.
             </p>
             <p style={{ fontSize: '17px', lineHeight: 1.75, color: '#3a5563', marginBottom: '20px' }}>
               Gökçeada’nın eşsiz rüzgarları ve turkuaz sularında, deneyimli eğitmen kadromuzla binlerce öğrenciye kitesurf sevgisini aşıladık. TYF (Türkiye Yelken Federasyonu) Usta Öğretici belgeli eğitmenlerimizle, güvenli ve eğlenceli bir öğrenme ortamı sunuyoruz.
@@ -111,7 +111,7 @@ export default async function HakkimizdaPage({
               Tarihçe
             </div>
             <h2 style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: 'clamp(30px,4vw,52px)', lineHeight: 0.98, marginBottom: '48px' }}>
-              21 Yılda Önemli Dönüm Noktaları
+              25 Yılda Önemli Dönüm Noktaları
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
               {historyItems.map((item, i) => (
@@ -159,7 +159,7 @@ export default async function HakkimizdaPage({
                     Gökçeada’nın poyraz rüzgârı, sığ ve güvenli koyu ve el değmemiş doğası, bir okul için mükemmel zemindi. 2008’de okulu adaya taşıdık; 2010’da tamamen Kefaloz’a yerleştik. Değişmeyen tek şey: her öğrenciye verdiğimiz özel ilgi ve güvenliği önde tutma anlayışımız.
                   </p>
                   <p style={{ color: '#bcd4de', fontSize: '16px', lineHeight: 1.8 }}>
-                    21 yılda 2 000’den fazla öğrenci yetiştirdik. Bazıları bugün milli takımda yarışıyor, bazıları dünya turuna çıkmış kiter’lar oldu. Hepsinin yolculuğuna ortak olmuş olmak, bu işi yapmaya devam etmemin en büyük sebebi.
+                    25 yılda 2 000’den fazla öğrenci yetiştirdik. Bazıları bugün milli takımda yarışıyor, bazıları dünya turuna çıkmış kiter’lar oldu. Hepsinin yolculuğuna ortak olmuş olmak, bu işi yapmaya devam etmemin en büyük sebebi.
                   </p>
                   <div style={{ marginTop: '28px', paddingTop: '24px', borderTop: '1px solid rgba(255,255,255,.1)' }}>
                     <div style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: '22px', color: '#fbf6ec' }}>Volkan Günel</div>
