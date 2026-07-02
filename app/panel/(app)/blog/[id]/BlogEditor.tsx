@@ -16,8 +16,11 @@ type Post = {
 };
 
 function mediaUrl(base: string, key: string) {
-  const b = base.startsWith('http') ? base.replace(/\/$/, '') : `https://${base.replace(/\/$/, '')}`;
-  return `${b}/${key}`;
+  if (base) {
+    const b = base.startsWith('http') ? base.replace(/\/$/, '') : `https://${base.replace(/\/$/, '')}`;
+    return `${b}/${key}`;
+  }
+  return `/api/media/${key.split('/').map(encodeURIComponent).join('/')}`;
 }
 
 export default function BlogEditor({ post, publicBase }: { post: Post; publicBase: string }) {
