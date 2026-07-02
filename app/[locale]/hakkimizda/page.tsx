@@ -195,25 +195,31 @@ export default async function HakkimizdaPage({
             <h2 style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: 'clamp(28px,3.5vw,48px)', lineHeight: 0.98, color: '#07283b', marginBottom: '40px' }}>
               Eğitmen Kadromuz
             </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(200px,1fr))', gap: '18px', marginBottom: '64px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(230px,1fr))', gap: '20px', marginBottom: '64px' }}>
               {kiteTeam.map((member) => (
                 <div
                   key={member.name}
-                  style={{ background: '#fff', border: '1px solid #ece1cc', borderRadius: '16px', padding: '26px 22px', display: 'flex', flexDirection: 'column', gap: '6px' }}
+                  style={{ background: '#fff', border: '1px solid #ece1cc', borderRadius: '18px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
                 >
-                  <div style={{ width: '56px', height: '56px', borderRadius: '50%', overflow: 'hidden', background: 'linear-gradient(135deg,#cfdde2,#9fc0cf)', marginBottom: '8px', position: 'relative', flexShrink: 0 }}>
-                    {member.photo && (
-                      <Image src={member.photo} alt={member.name} fill style={{ objectFit: 'cover' }} sizes="56px" />
+                  <div style={{ position: 'relative', aspectRatio: '1/1', background: 'linear-gradient(135deg,#cfdde2,#9fc0cf)' }}>
+                    {member.photo ? (
+                      <Image src={member.photo} alt={member.name} fill style={{ objectFit: 'cover' }} sizes="(max-width:768px) 50vw, 260px" />
+                    ) : (
+                      <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: 'Anton, Impact, sans-serif', fontSize: '64px', color: '#fff', opacity: 0.85 }}>
+                        {member.name.charAt(0)}
+                      </div>
                     )}
                   </div>
-                  <div style={{ fontWeight: 800, fontSize: '16px', color: '#07283b' }}>{member.name}</div>
-                  <div style={{ color: '#14b8cf', fontWeight: 700, fontSize: '13px' }}>{member.role}</div>
-                  {member.cert ? (
-                    <div style={{ color: '#3a5563', fontSize: '12px', marginTop: '2px', fontWeight: 600 }}>TYF {member.cert}</div>
-                  ) : null}
-                  {member.langs ? (
-                    <div style={{ color: '#3a5563', fontSize: '12px' }}>{member.langs}</div>
-                  ) : null}
+                  <div style={{ padding: '18px 20px 22px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <div style={{ fontWeight: 800, fontSize: '17px', color: '#07283b' }}>{member.name}</div>
+                    <div style={{ color: '#14b8cf', fontWeight: 700, fontSize: '13px' }}>{member.role}</div>
+                    {member.cert ? (
+                      <div style={{ color: '#3a5563', fontSize: '12px', marginTop: '2px', fontWeight: 600 }}>TYF {member.cert}</div>
+                    ) : null}
+                    {member.langs ? (
+                      <div style={{ color: '#3a5563', fontSize: '12px' }}>{member.langs}</div>
+                    ) : null}
+                  </div>
                 </div>
               ))}
             </div>
@@ -224,15 +230,19 @@ export default async function HakkimizdaPage({
             <h3 style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: 'clamp(24px,3vw,40px)', lineHeight: 0.98, color: '#07283b', marginBottom: '32px' }}>
               Mutfak Takımı
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(200px,1fr))', gap: '18px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(230px,1fr))', gap: '20px' }}>
               {cafeTeam.map((member) => (
                 <div
                   key={member.name}
-                  style={{ background: '#fff', border: '1px solid #ece1cc', borderRadius: '16px', padding: '26px 22px', display: 'flex', flexDirection: 'column', gap: '6px' }}
+                  style={{ background: '#fff', border: '1px solid #ece1cc', borderRadius: '18px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
                 >
-                  <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'linear-gradient(135deg,#ffe0d4,#ffb89a)', marginBottom: '6px' }} />
-                  <div style={{ fontWeight: 800, fontSize: '16px', color: '#07283b' }}>{member.name}</div>
-                  <div style={{ color: '#ff6a3d', fontWeight: 700, fontSize: '13px' }}>{member.role}</div>
+                  <div style={{ position: 'relative', aspectRatio: '1/1', background: 'linear-gradient(135deg,#ffe0d4,#ffb89a)', display: 'grid', placeItems: 'center' }}>
+                    <span style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: '64px', color: '#fff', opacity: 0.9 }}>{member.name.charAt(0)}</span>
+                  </div>
+                  <div style={{ padding: '18px 20px 22px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <div style={{ fontWeight: 800, fontSize: '17px', color: '#07283b' }}>{member.name}</div>
+                    <div style={{ color: '#ff6a3d', fontWeight: 700, fontSize: '13px' }}>{member.role}</div>
+                  </div>
                 </div>
               ))}
             </div>
