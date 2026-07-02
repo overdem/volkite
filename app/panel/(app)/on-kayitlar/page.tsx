@@ -35,15 +35,15 @@ export default async function OnKayitlarPage() {
   return (
     <div className="p-4 md:p-8">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-[#07283b]">Ön Kayıtlar</h1>
+        <h1 className="text-2xl font-bold text-[#07283b]">Site Talepleri</h1>
         <span className="text-sm text-[#8497a1]">
-          {bookings.length} bekleyen kayıt
+          {bookings.length} bekleyen talep
         </span>
       </div>
 
       {bookings.length === 0 ? (
         <div className="bg-white rounded-2xl p-12 text-center text-[#8497a1] shadow-sm">
-          Bekleyen ön kayıt yok 🎉
+          Bekleyen site talebi yok 🎉
         </div>
       ) : (
         <div className="space-y-4">

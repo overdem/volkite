@@ -153,45 +153,6 @@ export default function TakvimView({
         Bir saatteki <strong>+ Planla</strong>&apos;ya bas → öğrenci ve hocayı seç. Saat başına {capacity} slot (hoca sayısı).
       </p>
 
-      {/* İleri tarihli (forecast dışı) planlı dersler */}
-      {futureSessions.length > 0 && (
-        <section className="bg-white rounded-2xl p-4 shadow-sm space-y-2">
-          <h2 className="text-sm font-bold text-[#3a5563] uppercase tracking-wider">İleri Tarihli Dersler</h2>
-          {futureSessions.map((s) => {
-            const key = utcToIstanbulHourKey(s.scheduledAt);
-            const dt = new Date(key + ':00:00');
-            return (
-              <div key={s.id} className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 bg-[#eef1f4]">
-                <div className="flex items-center gap-2 flex-1 min-w-0 text-sm">
-                  <span className="font-mono font-bold text-[#07283b] whitespace-nowrap">
-                    {dt.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })} {key.slice(11)}:00
-                  </span>
-                  <span className={`text-[9px] font-bold px-1 py-0 rounded ${levelColor(s.studentLevel)}`}>
-                    {levelShort(s.studentLevel)}
-                  </span>
-                  <span className="text-[#07283b] truncate">{s.studentName}</span>
-                  {s.instructorId && (
-                    <span className="text-[10px] text-[#8497a1] whitespace-nowrap">
-                      → {instructorName.get(s.instructorId) ?? '—'}
-                    </span>
-                  )}
-                </div>
-                {(role === 'admin' || s.instructorId === userId) && s.status === 'planned' && (
-                  <button
-                    type="button"
-                    onClick={() => cancel(s.id)}
-                    disabled={pending}
-                    className="text-xs text-red-700 hover:text-red-900"
-                  >
-                    İptal
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </section>
-      )}
-
       {/* 3 gün — saatlik kesin */}
       {trustDates.map((date) => (
         <DayBlock
@@ -251,6 +212,45 @@ export default function TakvimView({
               );
             })}
           </div>
+        </section>
+      )}
+
+      {/* İleri tarihli (forecast dışı) planlı dersler — en sonda */}
+      {futureSessions.length > 0 && (
+        <section className="bg-white rounded-2xl p-4 shadow-sm space-y-2">
+          <h2 className="text-sm font-bold text-[#3a5563] uppercase tracking-wider">İleri Tarihli Dersler</h2>
+          {futureSessions.map((s) => {
+            const key = utcToIstanbulHourKey(s.scheduledAt);
+            const dt = new Date(key + ':00:00');
+            return (
+              <div key={s.id} className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 bg-[#eef1f4]">
+                <div className="flex items-center gap-2 flex-1 min-w-0 text-sm">
+                  <span className="font-mono font-bold text-[#07283b] whitespace-nowrap">
+                    {dt.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })} {key.slice(11)}:00
+                  </span>
+                  <span className={`text-[9px] font-bold px-1 py-0 rounded ${levelColor(s.studentLevel)}`}>
+                    {levelShort(s.studentLevel)}
+                  </span>
+                  <span className="text-[#07283b] truncate">{s.studentName}</span>
+                  {s.instructorId && (
+                    <span className="text-[10px] text-[#8497a1] whitespace-nowrap">
+                      → {instructorName.get(s.instructorId) ?? '—'}
+                    </span>
+                  )}
+                </div>
+                {(role === 'admin' || s.instructorId === userId) && s.status === 'planned' && (
+                  <button
+                    type="button"
+                    onClick={() => cancel(s.id)}
+                    disabled={pending}
+                    className="text-xs text-red-700 hover:text-red-900"
+                  >
+                    İptal
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </section>
       )}
 

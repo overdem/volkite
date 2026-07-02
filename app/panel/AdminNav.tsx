@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 export const NAV = [
   { href: '/panel', label: 'Dashboard', exact: true },
   { href: '/panel/takvim', label: 'Takvim' },
-  { href: '/panel/on-kayitlar', label: 'Ön Kayıtlar' },
+  { href: '/panel/on-kayitlar', label: 'Site Talepleri' },
   { href: '/panel/sohbetler', label: 'Sohbetler' },
   { href: '/panel/ogrenciler', label: 'Öğrenciler' },
   { href: '/panel/hocalar', label: 'Hocalar' },
