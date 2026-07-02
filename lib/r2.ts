@@ -110,13 +110,16 @@ export function buildMediaKey(studentId: string, filename: string): string {
   return `students/${studentId}/${uuid}.${ext}`;
 }
 
-// Public R2 URL (galeri/blog gibi herkese açık medya için)
+// Public medya URL'i (galeri/blog). R2 public domaini tanımlıysa onu kullanır,
+// değilse aynı origindeki /api/media proxy'sine düşer (public bucket gerekmez).
 export function publicUrl(key: string | null | undefined): string | null {
   if (!key) return null;
   const base = process.env.NEXT_PUBLIC_R2_PUBLIC_URL;
-  if (!base) return null;
-  const b = base.startsWith('http') ? base.replace(/\/$/, '') : `https://${base.replace(/\/$/, '')}`;
-  return `${b}/${key}`;
+  if (base) {
+    const b = base.startsWith('http') ? base.replace(/\/$/, '') : `https://${base.replace(/\/$/, '')}`;
+    return `${b}/${key}`;
+  }
+  return `/api/media/${key.split('/').map(encodeURIComponent).join('/')}`;
 }
 
 // gallery/<albumId>/<uuid>.<ext>
