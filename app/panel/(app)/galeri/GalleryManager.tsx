@@ -10,15 +10,11 @@ type Album = {
   category: string; cover_key: string | null; active: boolean; items: Item[];
 };
 
-function mediaUrl(base: string, key: string) {
-  if (base) {
-    const b = base.startsWith('http') ? base.replace(/\/$/, '') : `https://${base.replace(/\/$/, '')}`;
-    return `${b}/${key}`;
-  }
+function mediaUrl(key: string) {
   return `/api/media/${key.split('/').map(encodeURIComponent).join('/')}`;
 }
 
-export default function GalleryManager({ albums, publicBase }: { albums: Album[]; publicBase: string }) {
+export default function GalleryManager({ albums }: { albums: Album[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [showNew, setShowNew] = useState(false);
@@ -73,7 +69,7 @@ export default function GalleryManager({ albums, publicBase }: { albums: Album[]
       )}
 
       {albums.map((a) => (
-        <AlbumCard key={a.id} album={a} publicBase={publicBase} />
+        <AlbumCard key={a.id} album={a} />
       ))}
       {albums.length === 0 && (
         <div className="bg-white rounded-2xl p-8 text-center text-[#8497a1] text-sm shadow-sm">Henüz albüm yok.</div>
@@ -82,7 +78,7 @@ export default function GalleryManager({ albums, publicBase }: { albums: Album[]
   );
 }
 
-function AlbumCard({ album, publicBase }: { album: Album; publicBase: string }) {
+function AlbumCard({ album }: { album: Album }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [busy, setBusy] = useState(false);
@@ -167,10 +163,10 @@ function AlbumCard({ album, publicBase }: { album: Album; publicBase: string }) 
           {album.items.map((it) => (
             <div key={it.id} className="relative aspect-square rounded-lg overflow-hidden bg-[#eef1f4] group">
               {it.type === 'video' ? (
-                <video src={mediaUrl(publicBase, it.r2_key)} className="w-full h-full object-cover" muted />
+                <video src={mediaUrl(it.r2_key)} className="w-full h-full object-cover" muted />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={mediaUrl(publicBase, it.r2_key)} alt={it.caption ?? ''} className="w-full h-full object-cover" />
+                <img src={mediaUrl(it.r2_key)} alt={it.caption ?? ''} className="w-full h-full object-cover" />
               )}
               <div className="absolute inset-x-0 bottom-0 flex justify-between gap-1 p-1 opacity-0 group-hover:opacity-100 transition-opacity bg-gradient-to-t from-black/60">
                 <button type="button" onClick={() => makeCover(it.r2_key)} disabled={pending} className="text-[10px] font-bold text-white bg-black/40 rounded px-1.5 py-0.5" title="Kapak yap">★</button>

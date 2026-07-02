@@ -28,15 +28,13 @@ export default async function PanelGaleriPage() {
       .map((it) => ({ id: String(it.id), type: String(it.type), r2_key: String(it.r2_key), caption: (it.caption as string | null) ?? null })),
   }));
 
-  const publicBase = process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? '';
-
   return (
     <div className="p-4 md:p-8 space-y-6">
       <header>
         <p className="text-xs uppercase tracking-wider text-[#14b8cf] font-bold">Galeri</p>
         <h1 className="text-2xl font-bold text-[#07283b]">Galeri Albümleri</h1>
       </header>
-      <GalleryManager albums={mapped} publicBase={publicBase} />
+      <GalleryManager albums={mapped} />
     </div>
   );
 }

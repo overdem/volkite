@@ -25,7 +25,6 @@ export default async function BlogEditPage({ params }: { params: Promise<{ id: s
           media: (post.media as { key: string; type: string }[]) ?? [],
           instagram: (post.instagram as Record<string, unknown>) ?? {},
         }}
-        publicBase={process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? ''}
       />
     </div>
   );
