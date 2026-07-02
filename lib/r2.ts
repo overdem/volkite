@@ -110,6 +110,27 @@ export function buildMediaKey(studentId: string, filename: string): string {
   return `students/${studentId}/${uuid}.${ext}`;
 }
 
+// Public R2 URL (galeri/blog gibi herkese açık medya için)
+export function publicUrl(key: string | null | undefined): string | null {
+  if (!key) return null;
+  const base = process.env.NEXT_PUBLIC_R2_PUBLIC_URL;
+  if (!base) return null;
+  const b = base.startsWith('http') ? base.replace(/\/$/, '') : `https://${base.replace(/\/$/, '')}`;
+  return `${b}/${key}`;
+}
+
+// gallery/<albumId>/<uuid>.<ext>
+export function buildGalleryKey(albumId: string, filename: string): string {
+  const ext = filename.includes('.') ? filename.split('.').pop()!.toLowerCase() : 'bin';
+  return `gallery/${albumId}/${crypto.randomUUID()}.${ext}`;
+}
+
+// blog/<uuid>.<ext>
+export function buildBlogKey(filename: string): string {
+  const ext = filename.includes('.') ? filename.split('.').pop()!.toLowerCase() : 'bin';
+  return `blog/${crypto.randomUUID()}.${ext}`;
+}
+
 export function r2Configured(): boolean {
   return !!(
     process.env.R2_ACCOUNT_ID &&

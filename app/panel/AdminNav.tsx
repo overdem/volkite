@@ -14,6 +14,7 @@ export const NAV: NavItem[] = [
   { href: '/panel/hocalar', label: 'Hocalar' },
   { href: '/panel/odemeler', label: 'Hizmetler' },
   { href: '/panel/medya', label: 'Medya' },
+  { href: '/panel/galeri', label: 'Galeri' },
   { href: '/panel/ayarlar', label: 'Ayarlar' },
 ];
 

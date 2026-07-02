@@ -379,6 +379,97 @@ export async function deleteInstructor(profileId: string) {
   return { ok: true };
 }
 
+// ─── Galeri (admin) ───────────────────────────────────────────────────────────
+
+function slugify(s: string): string {
+  const map: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', İ: 'i' };
+  return s
+    .split('')
+    .map((c) => map[c] ?? c)
+    .join('')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60) || 'albom';
+}
+
+export async function createAlbum(data: {
+  title_tr: string; title_en?: string; title_bg?: string; title_ro?: string; category?: string;
+}) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  if (!data.title_tr.trim()) return { error: 'Başlık gerekli' };
+  const db = createAdminClient();
+  let slug = slugify(data.title_tr);
+  // benzersizleştir
+  const { data: exists } = await db.from('gallery_albums').select('id').eq('slug', slug).maybeSingle();
+  if (exists) slug = `${slug}-${Math.floor(Date.now() % 100000)}`;
+  const { data: album, error } = await db
+    .from('gallery_albums')
+    .insert({
+      slug,
+      title_tr: data.title_tr.trim(),
+      title_en: data.title_en?.trim() || null,
+      title_bg: data.title_bg?.trim() || null,
+      title_ro: data.title_ro?.trim() || null,
+      category: data.category?.trim() || null,
+    })
+    .select('id')
+    .single();
+  if (error) return { error: error.message };
+  revalidatePath('/panel/galeri');
+  return { ok: true, albumId: album.id };
+}
+
+export async function updateAlbum(id: string, data: Record<string, unknown>) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  const { error } = await db.from('gallery_albums').update(data).eq('id', id);
+  if (error) return { error: error.message };
+  revalidatePath('/panel/galeri');
+  return { ok: true };
+}
+
+export async function deleteAlbum(id: string) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  const { data: items } = await db.from('gallery_items').select('r2_key').eq('album_id', id);
+  await db.from('gallery_albums').delete().eq('id', id);
+  const { deleteObject } = await import('@/lib/r2');
+  for (const it of items ?? []) {
+    if (it.r2_key) await deleteObject(it.r2_key as string);
+  }
+  revalidatePath('/panel/galeri');
+  return { ok: true };
+}
+
+export async function deleteGalleryItem(id: string) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  const { data: item } = await db.from('gallery_items').select('r2_key').eq('id', id).maybeSingle();
+  await db.from('gallery_items').delete().eq('id', id);
+  if (item?.r2_key) {
+    const { deleteObject } = await import('@/lib/r2');
+    await deleteObject(item.r2_key as string);
+  }
+  revalidatePath('/panel/galeri');
+  return { ok: true };
+}
+
+export async function setAlbumCover(albumId: string, key: string) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  await db.from('gallery_albums').update({ cover_key: key }).eq('id', albumId);
+  revalidatePath('/panel/galeri');
+  return { ok: true };
+}
+
 // ─── Sessions (planlanmış dersler) ───────────────────────────────────────────
 
 export async function createSession(input: {
