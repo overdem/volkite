@@ -31,18 +31,18 @@ const historyItems = [
 ];
 
 const kiteTeam = [
-  { name: 'Volkan Günel', role: 'Kurucu & Baş Eğitmen', cert: 'KB5', langs: 'TR / EN', photo: null },
+  { name: 'Volkan Günel', role: 'Kurucu & Baş Eğitmen', cert: 'KB5', langs: 'TR / EN', photo: '/images/ekip-volkan.jpg' },
   { name: 'Burçak Doğan', role: 'Kıdemli Eğitmen', cert: 'KB4', langs: 'TR / FR / EN', photo: '/images/ekip-burcak.jpg' },
-  { name: 'Emin Ufuk', role: 'Eğitmen', cert: 'KB4', langs: 'TR / EN', photo: null },
+  { name: 'Emin Ufuk', role: 'Eğitmen', cert: 'KB4', langs: 'TR / EN', photo: '/images/ekip-emin.jpg' },
   { name: 'Soydan Cıgsar', role: 'Eğitmen', cert: 'KB4', langs: 'TR / EN', photo: '/images/ekip-soydan.jpg' },
   { name: 'Karapati', role: 'Okul Kedisi', cert: '', langs: 'Kedice', photo: '/images/ekip-karapati.jpg' },
-  { name: 'Enes Günel', role: 'Okul Müdürü', cert: '', langs: 'TR / EN', photo: null },
+  { name: 'Enes Günel', role: 'Okul Müdürü', cert: '', langs: 'TR / EN', photo: '/images/ekip-enes.jpg' },
 ];
 
 const cafeTeam = [
-  { name: 'Deniz Gönül', role: 'Big Mama — Cafe Yöneticisi', cert: '', langs: '' },
-  { name: 'Sezen Pak', role: 'Şef', cert: '', langs: '' },
-  { name: 'Zeynep Halisçelik', role: 'Şef', cert: '', langs: '' },
+  { name: 'Deniz Gönül', role: 'Big Mama — Cafe Yöneticisi', photo: '/images/ekip-deniz.jpg' },
+  { name: 'Sezen Pak', role: 'Şef', photo: '/images/ekip-sezen.jpg' },
+  { name: 'Zeynep Halisçelik', role: 'Şef', photo: '/images/ekip-zeynep.jpg' },
 ];
 
 export default async function HakkimizdaPage({
@@ -236,8 +236,12 @@ export default async function HakkimizdaPage({
                   key={member.name}
                   style={{ background: '#fff', border: '1px solid #ece1cc', borderRadius: '18px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
                 >
-                  <div style={{ position: 'relative', aspectRatio: '1/1', background: 'linear-gradient(135deg,#ffe0d4,#ffb89a)', display: 'grid', placeItems: 'center' }}>
-                    <span style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: '64px', color: '#fff', opacity: 0.9 }}>{member.name.charAt(0)}</span>
+                  <div style={{ position: 'relative', aspectRatio: '1/1', background: 'linear-gradient(135deg,#ffe0d4,#ffb89a)' }}>
+                    {member.photo ? (
+                      <Image src={member.photo} alt={member.name} fill style={{ objectFit: 'cover' }} sizes="(max-width:768px) 50vw, 260px" />
+                    ) : (
+                      <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: 'Anton, Impact, sans-serif', fontSize: '64px', color: '#fff', opacity: 0.9 }}>{member.name.charAt(0)}</div>
+                    )}
                   </div>
                   <div style={{ padding: '18px 20px 22px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                     <div style={{ fontWeight: 800, fontSize: '17px', color: '#07283b' }}>{member.name}</div>
