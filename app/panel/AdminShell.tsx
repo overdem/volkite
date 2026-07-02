@@ -2,22 +2,26 @@
 
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
-import AdminNav, { NAV } from './AdminNav';
+import AdminNav, { NAV, type NavItem } from './AdminNav';
 import { logout } from './actions';
 
 export default function AdminShell({
   email,
   pendingCount,
   children,
+  title = 'Admin Paneli',
+  navItems = NAV,
 }: {
   email: string | null;
   pendingCount: number;
   children: React.ReactNode;
+  title?: string;
+  navItems?: NavItem[];
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const activeLabel =
-    [...NAV].sort((a, b) => b.href.length - a.href.length).find((n) =>
+    [...navItems].sort((a, b) => b.href.length - a.href.length).find((n) =>
       n.exact ? pathname === n.href : pathname.startsWith(n.href)
     )?.label ?? 'VOLKITE';
 
@@ -62,7 +66,7 @@ export default function AdminShell({
         <div className="px-5 py-6 border-b border-white/10 flex items-center justify-between">
           <div>
             <span className="font-display text-xl tracking-wider text-[#14b8cf]">VOLKITE</span>
-            <p className="text-xs text-[#9fc0cf] mt-0.5">Admin Paneli</p>
+            <p className="text-xs text-[#9fc0cf] mt-0.5">{title}</p>
           </div>
           <button
             onClick={() => setOpen(false)}
@@ -74,7 +78,7 @@ export default function AdminShell({
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          <AdminNav pendingCount={pendingCount} onNavigate={() => setOpen(false)} />
+          <AdminNav pendingCount={pendingCount} onNavigate={() => setOpen(false)} items={navItems} />
         </div>
 
         <div className="px-4 py-4 border-t border-white/10 text-xs text-[#5a7079]">

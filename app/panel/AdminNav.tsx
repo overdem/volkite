@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-export const NAV = [
+export type NavItem = { href: string; label: string; exact?: boolean };
+
+export const NAV: NavItem[] = [
   { href: '/panel', label: 'Dashboard', exact: true },
   { href: '/panel/takvim', label: 'Takvim' },
   { href: '/panel/on-kayitlar', label: 'Site Talepleri' },
@@ -15,18 +17,28 @@ export const NAV = [
   { href: '/panel/ayarlar', label: 'Ayarlar' },
 ];
 
+// Hoca için sınırlı menü (admin gibi sidebar, ama az öğe)
+export const INSTRUCTOR_NAV: NavItem[] = [
+  { href: '/panel', label: 'Bugün', exact: true },
+  { href: '/panel/takvim', label: 'Takvim' },
+  { href: '/panel/ogrenciler', label: 'Öğrenciler' },
+  { href: '/panel/ayarlar', label: 'Hesap' },
+];
+
 export default function AdminNav({
   pendingCount,
   onNavigate,
+  items = NAV,
 }: {
   pendingCount: number;
   onNavigate?: () => void;
+  items?: NavItem[];
 }) {
   const pathname = usePathname();
 
   return (
     <nav className="px-3 py-4 space-y-0.5 text-sm">
-      {NAV.map(({ href, label, exact }) => {
+      {items.map(({ href, label, exact }) => {
         const active = exact ? pathname === href : pathname.startsWith(href);
         return (
           <Link
