@@ -220,8 +220,8 @@ export default async function SpotRuzgarPage({
                   key={slot.zaman}
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'clamp(120px,18vw,200px) clamp(60px,9vw,100px) 1fr',
-                    gap: '20px',
+                    gridTemplateColumns: 'clamp(92px,20vw,200px) clamp(46px,9vw,100px) 1fr',
+                    gap: 'clamp(10px,2vw,20px)',
                     padding: '24px 0',
                     borderBottom: i < dailyPattern.length - 1 ? '1px solid #ece1cc' : 'none',
                     alignItems: 'start',

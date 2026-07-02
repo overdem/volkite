@@ -147,7 +147,7 @@ export default async function HakkimizdaPage({
             </h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 'clamp(36px,5vw,64px)', alignItems: 'start' }}>
               <div>
-                <div style={{ background: '#0c3346', border: '1px solid rgba(255,255,255,.08)', borderRadius: '18px', padding: '36px', position: 'relative' }}>
+                <div style={{ background: '#0c3346', border: '1px solid rgba(255,255,255,.08)', borderRadius: '18px', padding: 'clamp(22px,5vw,36px)', position: 'relative' }}>
                   <div style={{ position: 'absolute', top: '28px', left: '28px', fontSize: '64px', lineHeight: 1, color: '#14b8cf', opacity: 0.3, fontFamily: 'Anton, Impact, sans-serif' }}>“</div>
                   <p style={{ color: '#bcd4de', fontSize: '16px', lineHeight: 1.8, marginBottom: '20px', paddingTop: '24px' }}>
                     1977 yılında İstanbul’da doğdum. 1987’de kaykay, 1995’te snowboard, 2000’de yelken, windsurf ve kitesurf... Deniz ve rüzgâr benim için sadece doğa unsurları değil, bir yaşam biçimi oldu.
