@@ -125,10 +125,10 @@ export function buildGalleryKey(albumId: string, filename: string): string {
   return `gallery/${albumId}/${crypto.randomUUID()}.${ext}`;
 }
 
-// blog/<uuid>.<ext>
-export function buildBlogKey(filename: string): string {
+// blog/<postId>/<uuid>.<ext>
+export function buildBlogKey(postId: string, filename: string): string {
   const ext = filename.includes('.') ? filename.split('.').pop()!.toLowerCase() : 'bin';
-  return `blog/${crypto.randomUUID()}.${ext}`;
+  return `blog/${postId}/${crypto.randomUUID()}.${ext}`;
 }
 
 export function r2Configured(): boolean {

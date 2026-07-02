@@ -174,3 +174,61 @@ export async function getAlbum(slug: string, locale: Locale): Promise<GalleryAlb
     items,
   };
 }
+
+// ─── Blog ────────────────────────────────────────────────────────────────────
+
+function loc(obj: Record<string, string> | null | undefined, locale: Locale): string {
+  if (!obj) return '';
+  return obj[locale] || obj['tr'] || '';
+}
+
+export interface BlogListItem { slug: string; title: string; excerpt: string; coverKey: string | null; date: string | null }
+export interface BlogBlock { type: string; text?: string; index?: number; caption?: string }
+export interface BlogPostFull {
+  slug: string; title: string; excerpt: string; coverKey: string | null; date: string | null;
+  blocks: BlogBlock[]; media: { key: string; type: string }[];
+}
+
+export async function getBlogPosts(locale: Locale): Promise<BlogListItem[]> {
+  if (!isConfigured()) return [];
+  const { data, error } = await client()
+    .from('blog_posts')
+    .select('slug, title, excerpt, cover_key, published_at')
+    .eq('status', 'published')
+    .order('published_at', { ascending: false });
+  if (error || !data) return [];
+  return (data as Row[]).map((r) => ({
+    slug: str(r, 'slug'),
+    title: loc(r['title'] as Record<string, string>, locale),
+    excerpt: loc(r['excerpt'] as Record<string, string>, locale),
+    coverKey: (r['cover_key'] as string | null) ?? null,
+    date: (r['published_at'] as string | null) ?? null,
+  })).filter((p) => p.slug);
+}
+
+export async function getBlogPost(slug: string, locale: Locale): Promise<BlogPostFull | null> {
+  if (!isConfigured()) return null;
+  const { data, error } = await client()
+    .from('blog_posts')
+    .select('slug, title, excerpt, cover_key, published_at, blocks, media')
+    .eq('slug', slug)
+    .eq('status', 'published')
+    .maybeSingle();
+  if (error || !data) return null;
+  const r = data as Row;
+  const blocks = ((r['blocks'] as Row[]) ?? []).map((b) => ({
+    type: str(b, 'type'),
+    text: b['text'] ? loc(b['text'] as Record<string, string>, locale) : undefined,
+    index: (b['index'] as number | undefined) ?? undefined,
+    caption: b['caption'] ? loc(b['caption'] as Record<string, string>, locale) : undefined,
+  }));
+  return {
+    slug: str(r, 'slug'),
+    title: loc(r['title'] as Record<string, string>, locale),
+    excerpt: loc(r['excerpt'] as Record<string, string>, locale),
+    coverKey: (r['cover_key'] as string | null) ?? null,
+    date: (r['published_at'] as string | null) ?? null,
+    blocks,
+    media: (r['media'] as { key: string; type: string }[]) ?? [],
+  };
+}
