@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import Nav from '@/components/Nav';
+import Footer from '@/components/Footer';
 
 export async function generateMetadata({
   params,
@@ -70,6 +71,20 @@ const menuCategories = [
   },
 ];
 
+const catImages: Record<string, string> = {
+  ana: '/images/cafe-genel.jpg',
+  burger: '/images/cafe-hamburger.jpg',
+  pizza: '/images/cafe-pizza1.jpg',
+  makarna: '/images/cafe-makarna1.jpg',
+  tatli: '/images/cafe-trilece.jpg',
+};
+
+const cafeStaff = [
+  { name: 'Deniz Gönül', role: 'Big Mama — Cafe Yöneticisi', photo: '/images/ekip-deniz.jpg' },
+  { name: 'Sezen Pak', role: 'Şef', photo: '/images/ekip-sezen.jpg' },
+  { name: 'Zeynep Halisçelik', role: 'Şef', photo: '/images/ekip-zeynep.jpg' },
+];
+
 const specialEvents = [
   { title: 'BBQ Geceleri', desc: 'Haftalık açık hava barbekü gecesi. Yerel et ürünleri, közde sebze ve canlı müzik.' },
   { title: 'Doğum Günü Partileri', desc: 'Deniz kenarında unutulmaz bir kutlama. Özel menü, pasta ve dekorasyon için önceden bilgi alın.' },
@@ -85,8 +100,6 @@ export default async function MutfakPage({
 }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'kitchen_page' });
-
-  const teamMembers = t.raw('team') as string[];
 
   return (
     <>
@@ -138,12 +151,14 @@ export default async function MutfakPage({
             }}
           >
             <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
-              <div style={{ color: '#ff6a3d', fontWeight: 800, fontSize: '13px', letterSpacing: '.22em', textTransform: 'uppercase', marginBottom: '16px' }}>
-                {cat.label}
+              <div style={{ position: 'relative', height: 'clamp(150px,20vw,230px)', borderRadius: '18px', overflow: 'hidden', marginBottom: '32px' }}>
+                <Image src={catImages[cat.id] ?? '/images/cafe-genel.jpg'} alt={cat.label} fill style={{ objectFit: 'cover' }} sizes="(max-width:1240px) 100vw, 1240px" />
+                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(6,33,49,.25) 0%,rgba(6,33,49,.86) 100%)' }} />
+                <div style={{ position: 'absolute', left: 'clamp(22px,4vw,40px)', bottom: '22px', right: 'clamp(22px,4vw,40px)' }}>
+                  <div style={{ color: '#ff6a3d', fontWeight: 800, fontSize: '13px', letterSpacing: '.22em', textTransform: 'uppercase', marginBottom: '8px' }}>{cat.label}</div>
+                  <h2 style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: 'clamp(28px,3.6vw,46px)', lineHeight: 0.98, margin: 0, textShadow: '0 2px 16px rgba(0,0,0,.5)' }}>Geçen Yılın En Sevilenleri</h2>
+                </div>
               </div>
-              <h2 style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: 'clamp(26px,3.5vw,44px)', lineHeight: 0.98, marginBottom: '36px' }}>
-                Geçen Yılın En Sevilenleri — {cat.label}
-              </h2>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: '20px' }}>
                 {cat.items.map((item) => (
                   <div
@@ -196,13 +211,18 @@ export default async function MutfakPage({
                 {t('team_title')}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {teamMembers.map((member) => (
+                {cafeStaff.map((m) => (
                   <div
-                    key={member}
-                    style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '16px 18px', background: 'rgba(12,51,70,.5)', border: '1px solid rgba(255,255,255,.07)', borderRadius: '12px' }}
+                    key={m.name}
+                    style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '14px 16px', background: 'rgba(12,51,70,.5)', border: '1px solid rgba(255,255,255,.07)', borderRadius: '14px' }}
                   >
-                    <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'linear-gradient(135deg,#ffe0d4,#ffb89a)', flexShrink: 0 }} />
-                    <span style={{ fontWeight: 700, fontSize: '15px', color: '#fbf6ec' }}>{member}</span>
+                    <div style={{ width: '64px', height: '64px', borderRadius: '50%', overflow: 'hidden', position: 'relative', flexShrink: 0 }}>
+                      <Image src={m.photo} alt={m.name} fill style={{ objectFit: 'cover' }} sizes="64px" />
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: '16px', color: '#fbf6ec' }}>{m.name}</div>
+                      <div style={{ color: '#ff6a3d', fontWeight: 700, fontSize: '13px' }}>{m.role}</div>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -253,6 +273,7 @@ export default async function MutfakPage({
           </div>
         </section>
       </main>
+      <Footer />
     </>
   );
 }
