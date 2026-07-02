@@ -114,3 +114,63 @@ export async function getSiteSettings(locale: Locale): Promise<SiteSettings | nu
     spotCoords:   str(row, 'spot_coords'),
   };
 }
+
+// ─── Gallery ─────────────────────────────────────────────────────────────────
+
+export interface GalleryItem { id: string; type: 'photo' | 'video'; key: string; caption: string | null }
+export interface GalleryAlbum {
+  id: string; slug: string; title: string; category: string | null;
+  coverKey: string | null; count: number; items: GalleryItem[];
+}
+
+function localizedTitle(row: Row, locale: Locale): string {
+  return str(row, `title_${locale}`) || str(row, 'title_tr');
+}
+
+export async function getAlbums(locale: Locale): Promise<GalleryAlbum[]> {
+  if (!isConfigured()) return [];
+  const { data, error } = await client()
+    .from('gallery_albums')
+    .select('id, slug, title_tr, title_en, title_bg, title_ro, category, cover_key, sort, active, gallery_items(id, type, r2_key, caption, sort)')
+    .eq('active', true)
+    .order('sort');
+  if (error || !data) return [];
+  return (data as Row[]).map((row) => {
+    const items = ((row['gallery_items'] as Row[]) ?? [])
+      .sort((a, b) => ((a['sort'] as number) ?? 0) - ((b['sort'] as number) ?? 0))
+      .map((it) => ({ id: str(it, 'id'), type: (str(it, 'type') === 'video' ? 'video' : 'photo') as 'photo' | 'video', key: str(it, 'r2_key'), caption: (it['caption'] as string | null) ?? null }));
+    return {
+      id: str(row, 'id'),
+      slug: str(row, 'slug'),
+      title: localizedTitle(row, locale),
+      category: (row['category'] as string | null) ?? null,
+      coverKey: (row['cover_key'] as string | null) ?? items[0]?.key ?? null,
+      count: items.length,
+      items,
+    };
+  }).filter((a) => a.count > 0);
+}
+
+export async function getAlbum(slug: string, locale: Locale): Promise<GalleryAlbum | null> {
+  if (!isConfigured()) return null;
+  const { data, error } = await client()
+    .from('gallery_albums')
+    .select('id, slug, title_tr, title_en, title_bg, title_ro, category, cover_key, active, gallery_items(id, type, r2_key, caption, sort)')
+    .eq('slug', slug)
+    .eq('active', true)
+    .maybeSingle();
+  if (error || !data) return null;
+  const row = data as Row;
+  const items = ((row['gallery_items'] as Row[]) ?? [])
+    .sort((a, b) => ((a['sort'] as number) ?? 0) - ((b['sort'] as number) ?? 0))
+    .map((it) => ({ id: str(it, 'id'), type: (str(it, 'type') === 'video' ? 'video' : 'photo') as 'photo' | 'video', key: str(it, 'r2_key'), caption: (it['caption'] as string | null) ?? null }));
+  return {
+    id: str(row, 'id'),
+    slug: str(row, 'slug'),
+    title: localizedTitle(row, locale),
+    category: (row['category'] as string | null) ?? null,
+    coverKey: (row['cover_key'] as string | null) ?? items[0]?.key ?? null,
+    count: items.length,
+    items,
+  };
+}
