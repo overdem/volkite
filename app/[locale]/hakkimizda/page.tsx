@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import Nav from '@/components/Nav';
+import Footer from '@/components/Footer';
 
 export async function generateMetadata({
   params,
@@ -18,11 +19,11 @@ export async function generateMetadata({
 }
 
 const historyItems = [
-  { year: '2000', text: 'Volkite Kiteboard Okulu\'nun temelleri Gökçeada\'da atıldı. İlk uçurtmalar gökyüzüne bırakıldı.' },
-  { year: '2005', text: 'Okul, profesyonel eğitim altyapısını güçlendirdi; TYF (Yelken Federasyonu) Usta Öğretici belgeli eğitmen kadrosu oluşturuldu.' },
-  { year: '2007–2010', text: 'Uluslararası yarışmalara katılım başladı. Türkiye\'den ilk uluslararası kitesurf milli takım üyeleri yetiştirildi.' },
-  { year: '2008', text: 'Kefaloz Koyu\'nda sabit okul alanı kuruldu; kamp ve konaklama hizmetleri başlatıldı.' },
-  { year: '2010', text: 'Cafe On Shore açıldı. Sporcular için özel beslenme menüsü hazırlandı.' },
+  { year: '2000', text: 'Volkite\'ın temelleri İstanbul Burç Beach\'te atıldı. Windsurf ve yelkenle başlayan su sporları serüveni.' },
+  { year: '2005', text: 'İlk kitesurf eğitimleri başladı; TYF (Yelken Federasyonu) Usta Öğretici belgeli eğitmen kadrosu oluşturuldu.' },
+  { year: '2007–2010', text: 'Uludağ\'da Snowkite Okulu ve Snowpark kuruldu. Uluslararası yarışmalara katılım; Türkiye\'den ilk uluslararası kiter\'lar yetişti.' },
+  { year: '2008', text: 'Okul Gökçeada\'ya taşındı. Kefaloz Koyu\'nda okul alanı, kamp ve konaklama hizmetleri.' },
+  { year: '2010', text: 'Poyrazın kesintisiz esişi nedeniyle Gökçeada\'ya tam taşınma. Cafe On Shore açıldı; sporcular için özel menü.' },
   { year: '2013–2014', text: 'Öğrenci sayısı yılda 200\'ü aştı. Türkiye, Bulgaristan ve Romanya\'dan düzenli gruplar gelmeye başladı.' },
   { year: '2014–2016', text: 'Masaj & wellness hizmetleri eklendi. Spor masajı ve yoğun antrenman sonrası toparlanma programları geliştirildi.' },
   { year: '2013–2015', text: 'Çocuk ve gençlik kitesurf kampları düzenlenmeye başlandı. En genç mezun 9 yaşında.' },
@@ -30,18 +31,18 @@ const historyItems = [
 ];
 
 const kiteTeam = [
-  { name: 'Volkan Günel', role: 'Kurucu & Baş Eğitmen', cert: 'KB5', langs: 'TR / EN', photo: null },
+  { name: 'Volkan Günel', role: 'Kurucu & Baş Eğitmen', cert: 'KB5', langs: 'TR / EN', photo: '/images/ekip-volkan.jpg' },
   { name: 'Burçak Doğan', role: 'Kıdemli Eğitmen', cert: 'KB4', langs: 'TR / FR / EN', photo: '/images/ekip-burcak.jpg' },
-  { name: 'Emin Ufuk', role: 'Eğitmen', cert: 'KB4', langs: 'TR / EN', photo: null },
+  { name: 'Emin Ufuk', role: 'Eğitmen', cert: 'KB4', langs: 'TR / EN', photo: '/images/ekip-emin.jpg' },
   { name: 'Soydan Cıgsar', role: 'Eğitmen', cert: 'KB4', langs: 'TR / EN', photo: '/images/ekip-soydan.jpg' },
   { name: 'Karapati', role: 'Okul Kedisi', cert: '', langs: 'Kedice', photo: '/images/ekip-karapati.jpg' },
-  { name: 'Enes Günel', role: 'Okul Müdürü', cert: '', langs: 'TR / EN', photo: null },
+  { name: 'Enes Günel', role: 'Okul Müdürü', cert: '', langs: 'TR / EN', photo: '/images/ekip-enes.jpg' },
 ];
 
 const cafeTeam = [
-  { name: 'Deniz Gönül', role: 'Big Mama — Cafe Yöneticisi', cert: '', langs: '' },
-  { name: 'Sezen Pak', role: 'Şef', cert: '', langs: '' },
-  { name: 'Zeynep Halisçelik', role: 'Şef', cert: '', langs: '' },
+  { name: 'Deniz Gönül', role: 'Big Mama — Cafe Yöneticisi', photo: '/images/ekip-deniz.jpg' },
+  { name: 'Sezen Pak', role: 'Şef', photo: '/images/ekip-sezen.jpg' },
+  { name: 'Zeynep Halisçelik', role: 'Şef', photo: '/images/ekip-zeynep.jpg' },
 ];
 
 export default async function HakkimizdaPage({
@@ -67,9 +68,21 @@ export default async function HakkimizdaPage({
             <h1 style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: 'clamp(40px,6vw,84px)', lineHeight: 0.95, marginBottom: '22px' }}>
               {t('h1')}
             </h1>
-            <p style={{ color: '#9fc0cf', fontSize: 'clamp(16px,2vw,22px)', lineHeight: 1.5, fontStyle: 'italic' }}>
+            <p style={{ color: '#9fc0cf', fontSize: 'clamp(16px,2vw,22px)', lineHeight: 1.5, fontStyle: 'italic', marginBottom: '30px' }}>
               {t('slogan')}
             </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+              {[
+                ['Deneyim', '21 yıl'],
+                ['Mezun', '2 000+'],
+                ['Belge', 'TYF KB5'],
+              ].map(([label, val]) => (
+                <div key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.2)', borderRadius: '999px', padding: '8px 16px', backdropFilter: 'blur(6px)' }}>
+                  <span style={{ fontSize: '13px', color: '#dceaf0' }}>{label}</span>
+                  <span style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: '16px', color: '#14b8cf' }}>{val}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -137,13 +150,13 @@ export default async function HakkimizdaPage({
                 <div style={{ background: '#0c3346', border: '1px solid rgba(255,255,255,.08)', borderRadius: '18px', padding: '36px', position: 'relative' }}>
                   <div style={{ position: 'absolute', top: '28px', left: '28px', fontSize: '64px', lineHeight: 1, color: '#14b8cf', opacity: 0.3, fontFamily: 'Anton, Impact, sans-serif' }}>“</div>
                   <p style={{ color: '#bcd4de', fontSize: '16px', lineHeight: 1.8, marginBottom: '20px', paddingTop: '24px' }}>
-                    1977 yılında İstanbul’da doğdum. Gençliğimden beri deniz ve rüzgar benim için sadece doğa unsurları değil, yaşam biçiminin parçasıydı. Windsürf ile başlayan su sporları serüvenim, kitesurf ile bambaşka bir boyut kazandı.
+                    1977 yılında İstanbul’da doğdum. 1987’de kaykay, 1995’te snowboard, 2000’de yelken, windsurf ve kitesurf... Deniz ve rüzgâr benim için sadece doğa unsurları değil, bir yaşam biçimi oldu.
                   </p>
                   <p style={{ color: '#bcd4de', fontSize: '16px', lineHeight: 1.8, marginBottom: '20px' }}>
-                    2000 yılında Gökçeada’ya ilk geldiğimde, adanın kitesurf için sahip olduğu potansiyeli hemen fark ettim. Poyraz rüzgarı, sığ ve güvenli koy, el değmemiş doğa... Bunun bir okul için mükemmel zemin olduğunu anlamak çok sürmedi.
+                    2000’den itibaren snowboard eğitmenliği yaptım; kışın Uludağ’da snowkite, yazın suda kitesurf. 2007 ve 2008’de Dünya Kiteboard Şampiyonası’nda yarıştım. Rekabetin içinde öğrendiklerimi eğitime taşıdım.
                   </p>
                   <p style={{ color: '#bcd4de', fontSize: '16px', lineHeight: 1.8, marginBottom: '20px' }}>
-                    TYF (Yelken Federasyonu) eğitmenlik belgemi aldıktan sonra Volkite’i kurdum. İlk yıllarda küçük gruplarla başladık. Zamanla büyüdük, ekibimizi geliştirdik. Ama hiçbir zaman değişmeyen bir şey var: her öğrenciye verdiğimiz özel ilgi ve güvenliği ön planda tutma anlayışımız.
+                    Gökçeada’nın poyraz rüzgârı, sığ ve güvenli koyu ve el değmemiş doğası, bir okul için mükemmel zemindi. 2008’de okulu adaya taşıdık; 2010’da tamamen Kefaloz’a yerleştik. Değişmeyen tek şey: her öğrenciye verdiğimiz özel ilgi ve güvenliği önde tutma anlayışımız.
                   </p>
                   <p style={{ color: '#bcd4de', fontSize: '16px', lineHeight: 1.8 }}>
                     21 yılda 2 000’den fazla öğrenci yetiştirdik. Bazıları bugün milli takımda yarışıyor, bazıları dünya turuna çıkmış kiter’lar oldu. Hepsinin yolculuğuna ortak olmuş olmak, bu işi yapmaya devam etmemin en büyük sebebi.
@@ -182,25 +195,31 @@ export default async function HakkimizdaPage({
             <h2 style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: 'clamp(28px,3.5vw,48px)', lineHeight: 0.98, color: '#07283b', marginBottom: '40px' }}>
               Eğitmen Kadromuz
             </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(200px,1fr))', gap: '18px', marginBottom: '64px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(230px,1fr))', gap: '20px', marginBottom: '64px' }}>
               {kiteTeam.map((member) => (
                 <div
                   key={member.name}
-                  style={{ background: '#fff', border: '1px solid #ece1cc', borderRadius: '16px', padding: '26px 22px', display: 'flex', flexDirection: 'column', gap: '6px' }}
+                  style={{ background: '#fff', border: '1px solid #ece1cc', borderRadius: '18px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
                 >
-                  <div style={{ width: '56px', height: '56px', borderRadius: '50%', overflow: 'hidden', background: 'linear-gradient(135deg,#cfdde2,#9fc0cf)', marginBottom: '8px', position: 'relative', flexShrink: 0 }}>
-                    {member.photo && (
-                      <Image src={member.photo} alt={member.name} fill style={{ objectFit: 'cover' }} sizes="56px" />
+                  <div style={{ position: 'relative', aspectRatio: '1/1', background: 'linear-gradient(135deg,#cfdde2,#9fc0cf)' }}>
+                    {member.photo ? (
+                      <Image src={member.photo} alt={member.name} fill style={{ objectFit: 'cover' }} sizes="(max-width:768px) 50vw, 260px" />
+                    ) : (
+                      <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: 'Anton, Impact, sans-serif', fontSize: '64px', color: '#fff', opacity: 0.85 }}>
+                        {member.name.charAt(0)}
+                      </div>
                     )}
                   </div>
-                  <div style={{ fontWeight: 800, fontSize: '16px', color: '#07283b' }}>{member.name}</div>
-                  <div style={{ color: '#14b8cf', fontWeight: 700, fontSize: '13px' }}>{member.role}</div>
-                  {member.cert ? (
-                    <div style={{ color: '#3a5563', fontSize: '12px', marginTop: '2px', fontWeight: 600 }}>TYF {member.cert}</div>
-                  ) : null}
-                  {member.langs ? (
-                    <div style={{ color: '#3a5563', fontSize: '12px' }}>{member.langs}</div>
-                  ) : null}
+                  <div style={{ padding: '18px 20px 22px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <div style={{ fontWeight: 800, fontSize: '17px', color: '#07283b' }}>{member.name}</div>
+                    <div style={{ color: '#14b8cf', fontWeight: 700, fontSize: '13px' }}>{member.role}</div>
+                    {member.cert ? (
+                      <div style={{ color: '#3a5563', fontSize: '12px', marginTop: '2px', fontWeight: 600 }}>TYF {member.cert}</div>
+                    ) : null}
+                    {member.langs ? (
+                      <div style={{ color: '#3a5563', fontSize: '12px' }}>{member.langs}</div>
+                    ) : null}
+                  </div>
                 </div>
               ))}
             </div>
@@ -211,15 +230,23 @@ export default async function HakkimizdaPage({
             <h3 style={{ fontFamily: 'Anton, Impact, sans-serif', fontSize: 'clamp(24px,3vw,40px)', lineHeight: 0.98, color: '#07283b', marginBottom: '32px' }}>
               Mutfak Takımı
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(200px,1fr))', gap: '18px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(230px,1fr))', gap: '20px' }}>
               {cafeTeam.map((member) => (
                 <div
                   key={member.name}
-                  style={{ background: '#fff', border: '1px solid #ece1cc', borderRadius: '16px', padding: '26px 22px', display: 'flex', flexDirection: 'column', gap: '6px' }}
+                  style={{ background: '#fff', border: '1px solid #ece1cc', borderRadius: '18px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
                 >
-                  <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'linear-gradient(135deg,#ffe0d4,#ffb89a)', marginBottom: '6px' }} />
-                  <div style={{ fontWeight: 800, fontSize: '16px', color: '#07283b' }}>{member.name}</div>
-                  <div style={{ color: '#ff6a3d', fontWeight: 700, fontSize: '13px' }}>{member.role}</div>
+                  <div style={{ position: 'relative', aspectRatio: '1/1', background: 'linear-gradient(135deg,#ffe0d4,#ffb89a)' }}>
+                    {member.photo ? (
+                      <Image src={member.photo} alt={member.name} fill style={{ objectFit: 'cover' }} sizes="(max-width:768px) 50vw, 260px" />
+                    ) : (
+                      <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: 'Anton, Impact, sans-serif', fontSize: '64px', color: '#fff', opacity: 0.9 }}>{member.name.charAt(0)}</div>
+                    )}
+                  </div>
+                  <div style={{ padding: '18px 20px 22px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <div style={{ fontWeight: 800, fontSize: '17px', color: '#07283b' }}>{member.name}</div>
+                    <div style={{ color: '#ff6a3d', fontWeight: 700, fontSize: '13px' }}>{member.role}</div>
+                  </div>
                 </div>
               ))}
             </div>
@@ -241,6 +268,7 @@ export default async function HakkimizdaPage({
           </div>
         </section>
       </main>
+      <Footer />
     </>
   );
 }
