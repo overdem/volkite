@@ -7,19 +7,23 @@ import {
   updateStudent, updateLesson, toggleMediaDownloadable,
   completeSession, cancelSession,
   addStudentService, deleteStudentService, addServicePayment, deletePayment, updatePayment,
+  updateStudentServiceCommission,
 } from '../../../actions';
+import { serviceCommission } from '@/lib/commission';
 
 type Student = Record<string, unknown>;
 type Lesson = { id: string; lesson_no: number; title: string | null; status: string; hours: number | null; wind_kn: number | null; instructor_notes: string | null; completed_at: string | null };
 type CatalogItem = { id: string; kind: string; name: string; price_eur: number; unit: string | null };
 type ServicePayment = { id: string; amount_eur: number | null; method: string | null; paid_at: string | null; notes: string | null };
-type Service = { id: string; kind: string; name: string; qty: number | null; unit_price_eur: number | null; total_eur: number | null; notes: string | null; payments: ServicePayment[] };
+type Service = { id: string; kind: string; name: string; qty: number | null; unit_price_eur: number | null; total_eur: number | null; notes: string | null; payments: ServicePayment[]; instructor_id: string | null; commission_pct: number | null };
 type Media = { id: string; type: string | null; r2_key: string; thumb_key: string | null; preview_key: string | null; downloadable: boolean; created_at: string };
 type SessionItem = { id: string; scheduled_at: string; duration_hours: number | null; status: string; completed_at: string | null; wind_kn: number | null; note: string | null; lesson_progress_id: string | null };
+type Instructor = { id: string; name: string | null; commission_pct: number | null };
 
 interface Props {
   studentId: string;
-  data: { student: Student; lessons: Lesson[]; services: Service[]; catalog: CatalogItem[]; media: Media[]; sessions: SessionItem[] };
+  isAdmin: boolean;
+  data: { student: Student; lessons: Lesson[]; services: Service[]; catalog: CatalogItem[]; media: Media[]; sessions: SessionItem[]; instructors: Instructor[] };
 }
 
 const TABS = ['Profil', 'Planlanmış', 'Dersler', 'Hizmetler', 'Medya'];
@@ -35,7 +39,7 @@ const KIND_COLOR: Record<string, string> = {
   other:   'bg-gray-100 text-gray-600',
 };
 
-export default function StudentTabs({ studentId, data }: Props) {
+export default function StudentTabs({ studentId, isAdmin, data }: Props) {
   const [tab, setTab] = useState(0);
 
   return (
@@ -57,7 +61,16 @@ export default function StudentTabs({ studentId, data }: Props) {
       {tab === 0 && <ProfileTab student={data.student} studentId={studentId} />}
       {tab === 1 && <SessionsTab sessions={data.sessions} lessons={data.lessons} />}
       {tab === 2 && <LessonsTab lessons={data.lessons} />}
-      {tab === 3 && <ServicesTab services={data.services} catalog={data.catalog} studentId={studentId} />}
+      {tab === 3 && (
+        <ServicesTab
+          services={data.services}
+          catalog={data.catalog}
+          studentId={studentId}
+          instructors={data.instructors}
+          defaultInstructorId={(data.student.assigned_instructor as string | null) ?? ''}
+          isAdmin={isAdmin}
+        />
+      )}
       {tab === 4 && <MediaTab media={data.media} studentId={studentId} />}
     </div>
   );
@@ -442,24 +455,26 @@ function servicePaid(s: Service) {
   return s.payments.reduce((a, p) => a + (p.amount_eur ?? 0), 0);
 }
 
-function ServicesTab({ services, catalog, studentId }: { services: Service[]; catalog: CatalogItem[]; studentId: string }) {
+function ServicesTab({ services, catalog, studentId, instructors, defaultInstructorId, isAdmin }: { services: Service[]; catalog: CatalogItem[]; studentId: string; instructors: Instructor[]; defaultInstructorId: string; isAdmin: boolean }) {
   const total = services.reduce((s, sv) => s + (sv.total_eur ?? 0), 0);
   const paid = services.reduce((s, sv) => s + servicePaid(sv), 0);
   const remaining = total - paid;
+  const commission = services.reduce((s, sv) => s + serviceCommission({ paid: servicePaid(sv), commissionPct: sv.commission_pct ?? 0 }), 0);
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <SummaryCard label="Toplam" value={`${total}€`} color="text-[#07283b]" />
         <SummaryCard label="Ödenen" value={`${paid}€`} color="text-green-700" />
         <SummaryCard label="Kalan" value={`${remaining}€`} color={remaining > 0 ? 'text-yellow-700' : 'text-[#8497a1]'} />
+        <SummaryCard label="Hoca Hakedişi" value={`${commission}€`} color="text-[#0b6b7a]" />
       </div>
 
-      <AddServiceForm catalog={catalog} studentId={studentId} />
+      <AddServiceForm catalog={catalog} studentId={studentId} instructors={instructors} defaultInstructorId={defaultInstructorId} isAdmin={isAdmin} />
 
       <div className="space-y-3">
         {services.map((sv) => (
-          <ServiceCard key={sv.id} service={sv} studentId={studentId} />
+          <ServiceCard key={sv.id} service={sv} studentId={studentId} instructors={instructors} isAdmin={isAdmin} />
         ))}
         {services.length === 0 && (
           <div className="bg-white rounded-2xl p-8 text-center text-[#8497a1] text-sm shadow-sm">
@@ -480,7 +495,7 @@ function SummaryCard({ label, value, color }: { label: string; value: string; co
   );
 }
 
-function AddServiceForm({ catalog, studentId }: { catalog: CatalogItem[]; studentId: string }) {
+function AddServiceForm({ catalog, studentId, instructors, defaultInstructorId, isAdmin }: { catalog: CatalogItem[]; studentId: string; instructors: Instructor[]; defaultInstructorId: string; isAdmin: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
@@ -490,6 +505,10 @@ function AddServiceForm({ catalog, studentId }: { catalog: CatalogItem[]; studen
   const [qty, setQty] = useState('1');
   const [unit, setUnit] = useState('0');
   const [notes, setNotes] = useState('');
+  const [instructorId, setInstructorId] = useState(defaultInstructorId);
+  const [commissionPct, setCommissionPct] = useState(
+    String(instructors.find((i) => i.id === defaultInstructorId)?.commission_pct ?? 0)
+  );
 
   const total = (Number(qty) || 0) * (Number(unit) || 0);
 
@@ -499,8 +518,16 @@ function AddServiceForm({ catalog, studentId }: { catalog: CatalogItem[]; studen
     if (c) { setKind(c.kind); setName(c.name); setUnit(String(c.price_eur)); }
   }
 
+  // Hoca değişince oranı o hocanın varsayılan oranına çek
+  function pickInstructor(id: string) {
+    setInstructorId(id);
+    setCommissionPct(String(instructors.find((i) => i.id === id)?.commission_pct ?? 0));
+  }
+
   function reset() {
     setCatId(''); setKind('package'); setName(''); setQty('1'); setUnit('0'); setNotes('');
+    setInstructorId(defaultInstructorId);
+    setCommissionPct(String(instructors.find((i) => i.id === defaultInstructorId)?.commission_pct ?? 0));
   }
 
   function submit() {
@@ -514,6 +541,8 @@ function AddServiceForm({ catalog, studentId }: { catalog: CatalogItem[]; studen
         unit_price_eur: Number(unit) || 0,
         total_eur: total,
         notes: notes.trim() || null,
+        instructor_id: instructorId || null,
+        commission_pct: Number(commissionPct) || 0,
       });
       reset();
       setOpen(false);
@@ -570,6 +599,21 @@ function AddServiceForm({ catalog, studentId }: { catalog: CatalogItem[]; studen
           <label className="block text-xs text-[#8497a1] mb-1">Birim Fiyat (€)</label>
           <input type="number" step="0.01" value={unit} onChange={(e) => setUnit(e.target.value)} className="w-full border border-[#e4e9ee] rounded-lg px-3 py-2 text-sm" />
         </div>
+        {isAdmin && (
+          <>
+            <div>
+              <label className="block text-xs text-[#8497a1] mb-1">Hakediş Hocası</label>
+              <select value={instructorId} onChange={(e) => pickInstructor(e.target.value)} className="w-full border border-[#e4e9ee] rounded-lg px-3 py-2 text-sm bg-white">
+                <option value="">Yok</option>
+                {instructors.map((i) => <option key={i.id} value={i.id}>{i.name ?? '—'}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-[#8497a1] mb-1">Komisyon % (0 = hakediş yok)</label>
+              <input type="number" step="0.5" min="0" max="100" value={commissionPct} onChange={(e) => setCommissionPct(e.target.value)} className="w-full border border-[#e4e9ee] rounded-lg px-3 py-2 text-sm" />
+            </div>
+          </>
+        )}
       </div>
 
       <div>
@@ -590,18 +634,35 @@ function AddServiceForm({ catalog, studentId }: { catalog: CatalogItem[]; studen
   );
 }
 
-function ServiceCard({ service, studentId }: { service: Service; studentId: string }) {
+function ServiceCard({ service, studentId, instructors, isAdmin }: { service: Service; studentId: string; instructors: Instructor[]; isAdmin: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('cash');
   const [payDate, setPayDate] = useState('');
   const [payNote, setPayNote] = useState('');
+  const [editComm, setEditComm] = useState(false);
+  const [instId, setInstId] = useState(service.instructor_id ?? '');
+  const [commPct, setCommPct] = useState(String(service.commission_pct ?? 0));
 
   const total = service.total_eur ?? 0;
   const paid = servicePaid(service);
   const remaining = total - paid;
   const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : paid > 0 ? 100 : 0;
+
+  const commission = serviceCommission({ paid, commissionPct: service.commission_pct ?? 0 });
+  const instructorName = instructors.find((i) => i.id === service.instructor_id)?.name ?? null;
+
+  function saveCommission() {
+    startTransition(async () => {
+      await updateStudentServiceCommission(service.id, studentId, {
+        instructor_id: instId || null,
+        commission_pct: Number(commPct) || 0,
+      });
+      setEditComm(false);
+      router.refresh();
+    });
+  }
 
   function addPay() {
     const amt = Number(amount);
@@ -658,6 +719,38 @@ function ServiceCard({ service, studentId }: { service: Service; studentId: stri
             {remaining > 0 ? `${remaining}€ kalan` : 'Tamamlandı ✓'}
           </span>
         </div>
+      </div>
+
+      {/* Hakediş */}
+      <div className="border-t border-[#eef1f4] pt-2 text-xs">
+        {!editComm ? (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[#8497a1]">
+              Hakediş:{' '}
+              <span className="font-semibold text-[#0b6b7a]">{commission}€</span>
+              {' '}
+              <span className="text-[#8497a1]">
+                (%{service.commission_pct ?? 0}{instructorName ? ` · ${instructorName}` : ' · hoca yok'})
+              </span>
+            </span>
+            {isAdmin && (
+              <button type="button" onClick={() => setEditComm(true)} className="text-[#14b8cf] hover:text-[#0b6b7a] font-semibold">
+                Düzenle
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 flex-wrap">
+            <select value={instId} onChange={(e) => setInstId(e.target.value)} className="border border-[#e4e9ee] rounded-lg px-2 py-1 text-xs bg-white">
+              <option value="">Hoca yok</option>
+              {instructors.map((i) => <option key={i.id} value={i.id}>{i.name ?? '—'}</option>)}
+            </select>
+            <input type="number" step="0.5" min="0" max="100" value={commPct} onChange={(e) => setCommPct(e.target.value)} className="w-16 border border-[#e4e9ee] rounded-lg px-2 py-1 text-xs text-right" />
+            <span className="text-[#8497a1]">%</span>
+            <button type="button" onClick={saveCommission} disabled={pending} className="text-[#14b8cf] hover:text-[#0b6b7a] font-semibold">Kaydet</button>
+            <button type="button" onClick={() => { setEditComm(false); setInstId(service.instructor_id ?? ''); setCommPct(String(service.commission_pct ?? 0)); }} className="text-[#8497a1]">Vazgeç</button>
+          </div>
+        )}
       </div>
 
       {/* Ödemeler */}

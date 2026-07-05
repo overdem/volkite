@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createAdminClient, getUserRole } from '@/lib/supabase-server';
+import { serviceCommission } from '@/lib/commission';
 
 type SearchParams = { status?: string };
 
@@ -19,11 +20,16 @@ export default async function OdemelerPage({
   const { status } = await searchParams;
 
   const db = createAdminClient();
-  const { data: rows } = await db
-    .from('student_services')
-    .select('id, kind, name, total_eur, student_id, students(name), payments(amount_eur)')
-    .order('created_at', { ascending: false })
-    .limit(1000);
+  const [{ data: rows }, { data: profs }] = await Promise.all([
+    db
+      .from('student_services')
+      .select('id, kind, name, total_eur, student_id, instructor_id, commission_pct, students(name), payments(amount_eur)')
+      .order('created_at', { ascending: false })
+      .limit(1000),
+    db.from('profiles').select('id, name'),
+  ]);
+  const nameById = new Map<string, string>();
+  (profs ?? []).forEach((p) => nameById.set(String(p.id), String(p.name ?? '—')));
 
   const services = (rows ?? []).map((r) => {
     const total = Number(r.total_eur ?? 0);
@@ -31,6 +37,8 @@ export default async function OdemelerPage({
       (s, p) => s + Number(p.amount_eur ?? 0),
       0
     );
+    const commissionPct = Number(r.commission_pct ?? 0);
+    const instructorId = r.instructor_id ? String(r.instructor_id) : '';
     return {
       id: String(r.id),
       studentId: String(r.student_id ?? ''),
@@ -40,6 +48,9 @@ export default async function OdemelerPage({
       total,
       paid,
       remaining: total - paid,
+      instructorName: instructorId ? nameById.get(instructorId) ?? '—' : null,
+      commissionPct,
+      commission: serviceCommission({ paid, commissionPct }),
     };
   });
 
@@ -50,6 +61,7 @@ export default async function OdemelerPage({
   const totalAll = services.reduce((s, r) => s + r.total, 0);
   const paidAll = services.reduce((s, r) => s + r.paid, 0);
   const dueAll = totalAll - paidAll;
+  const commissionAll = services.reduce((s, r) => s + r.commission, 0);
 
   return (
     <div className="p-4 md:p-8 space-y-6">
@@ -58,10 +70,11 @@ export default async function OdemelerPage({
         <h1 className="text-2xl font-bold text-[#07283b]">Hizmet & Ödeme Takibi</h1>
       </header>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card label="Toplam Bedel" value={`${totalAll.toFixed(0)} €`} color="text-[#07283b]" />
         <Card label="Tahsil Edilen" value={`${paidAll.toFixed(0)} €`} color="text-green-700" />
         <Card label="Kalan" value={`${dueAll.toFixed(0)} €`} color="text-yellow-700" />
+        <Card label="Toplam Hakediş" value={`${commissionAll.toFixed(0)} €`} color="text-[#0b6b7a]" />
       </div>
 
       <div className="flex gap-2 text-sm">
@@ -79,6 +92,7 @@ export default async function OdemelerPage({
               <th className="px-4 py-3 text-right">Toplam</th>
               <th className="px-4 py-3 text-right">Ödenen</th>
               <th className="px-4 py-3 text-right">Kalan</th>
+              <th className="px-4 py-3 text-right">Hakediş</th>
               <th className="px-4 py-3 text-left">Durum</th>
             </tr>
           </thead>
@@ -97,6 +111,16 @@ export default async function OdemelerPage({
                 <td className="px-4 py-3 text-right text-[#07283b]">{r.total}€</td>
                 <td className="px-4 py-3 text-right text-green-700">{r.paid}€</td>
                 <td className="px-4 py-3 text-right font-semibold text-[#07283b]">{r.remaining}€</td>
+                <td className="px-4 py-3 text-right">
+                  {r.commissionPct > 0 && r.instructorName ? (
+                    <span className="text-[#0b6b7a] font-semibold">
+                      {r.commission}€
+                      <span className="block text-[10px] font-normal text-[#8497a1]">%{r.commissionPct} · {r.instructorName}</span>
+                    </span>
+                  ) : (
+                    <span className="text-[#c3ccd2]">—</span>
+                  )}
+                </td>
                 <td className="px-4 py-3">
                   {r.remaining <= 0 ? (
                     <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Kapandı</span>
@@ -108,7 +132,7 @@ export default async function OdemelerPage({
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-6 py-8 text-center text-[#8497a1]">Kayıt yok.</td>
+                <td colSpan={7} className="px-6 py-8 text-center text-[#8497a1]">Kayıt yok.</td>
               </tr>
             )}
           </tbody>
