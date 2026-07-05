@@ -184,6 +184,8 @@ export async function addStudentService(studentId: string, data: {
   unit_price_eur?: number;
   total_eur?: number;
   notes?: string | null;
+  instructor_id?: string | null;   // hakediş hocası; boşsa öğrencinin atanan hocası
+  commission_pct?: number | null;  // hizmet oranı; boşsa hocanın varsayılan oranı
 }) {
   const { role, userId } = await getUserRole();
   if (!userId || (role !== 'admin' && role !== 'instructor')) return { error: 'Yetkisiz' };
@@ -191,6 +193,20 @@ export async function addStudentService(studentId: string, data: {
   const unit = data.unit_price_eur ?? 0;
   const total = data.total_eur ?? qty * unit;
   const db = createAdminClient();
+
+  // Hakediş hocası: verilmezse öğrencinin atanan hocası.
+  let instructorId = data.instructor_id ?? null;
+  if (!instructorId) {
+    const { data: st } = await db.from('students').select('assigned_instructor').eq('id', studentId).maybeSingle();
+    instructorId = (st?.assigned_instructor as string | null) ?? null;
+  }
+  // Oran: verilmezse hocanın varsayılan komisyon oranı kopyalanır.
+  let commissionPct = data.commission_pct;
+  if ((commissionPct === undefined || commissionPct === null) && instructorId) {
+    const { data: prof } = await db.from('profiles').select('commission_pct').eq('id', instructorId).maybeSingle();
+    commissionPct = Number(prof?.commission_pct ?? 0);
+  }
+
   const { error } = await db.from('student_services').insert({
     student_id: studentId,
     catalog_id: data.catalog_id ?? null,
@@ -200,10 +216,32 @@ export async function addStudentService(studentId: string, data: {
     unit_price_eur: unit,
     total_eur: total,
     notes: data.notes ?? null,
+    instructor_id: instructorId,
+    commission_pct: Number(commissionPct ?? 0),
   });
   if (error) return { error: error.message };
   revalidatePath(`/panel/ogrenciler/${studentId}`);
   revalidatePath('/panel/odemeler');
+  revalidatePath('/panel/hakedis');
+  return { ok: true };
+}
+
+export async function updateStudentServiceCommission(
+  id: string,
+  studentId: string,
+  data: { instructor_id?: string | null; commission_pct?: number | null }
+) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const payload: Record<string, unknown> = {};
+  if ('instructor_id' in data) payload.instructor_id = data.instructor_id || null;
+  if ('commission_pct' in data) payload.commission_pct = Number(data.commission_pct ?? 0);
+  const db = createAdminClient();
+  const { error } = await db.from('student_services').update(payload).eq('id', id);
+  if (error) return { error: error.message };
+  revalidatePath(`/panel/ogrenciler/${studentId}`);
+  revalidatePath('/panel/odemeler');
+  revalidatePath('/panel/hakedis');
   return { ok: true };
 }
 
@@ -355,6 +393,52 @@ export async function createInstructor(formData: FormData) {
     return { error: profErr.message };
   }
   revalidatePath('/panel/hocalar');
+  return { ok: true };
+}
+
+export async function setInstructorCommission(profileId: string, pct: number) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const value = Number(pct);
+  if (!Number.isFinite(value) || value < 0 || value > 100) return { error: 'Oran 0-100 arası olmalı' };
+  const db = createAdminClient();
+  const { error } = await db.from('profiles').update({ commission_pct: value }).eq('id', profileId);
+  if (error) return { error: error.message };
+  revalidatePath('/panel/hocalar');
+  revalidatePath('/panel/hakedis');
+  return { ok: true };
+}
+
+export async function addInstructorPayout(input: {
+  instructorId: string;
+  amountEur: number;
+  note?: string | null;
+  paidAt?: string | null;   // "YYYY-MM-DD" veya ISO; boşsa şimdi
+}) {
+  const { role, userId } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  if (!input.instructorId) return { error: 'Hoca seç' };
+  if (!(input.amountEur > 0)) return { error: 'Geçerli tutar gir' };
+  const db = createAdminClient();
+  const { error } = await db.from('instructor_payouts').insert({
+    instructor_id: input.instructorId,
+    amount_eur: input.amountEur,
+    note: input.note ?? null,
+    paid_at: input.paidAt ? new Date(input.paidAt).toISOString() : new Date().toISOString(),
+    created_by: userId,
+  });
+  if (error) return { error: error.message };
+  revalidatePath('/panel/hakedis');
+  return { ok: true };
+}
+
+export async function deleteInstructorPayout(id: string) {
+  const { role } = await getUserRole();
+  if (role !== 'admin') return { error: 'Yetkisiz' };
+  const db = createAdminClient();
+  const { error } = await db.from('instructor_payouts').delete().eq('id', id);
+  if (error) return { error: error.message };
+  revalidatePath('/panel/hakedis');
   return { ok: true };
 }
 

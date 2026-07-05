@@ -10,7 +10,7 @@ export default async function HocalarPage() {
   const db = createAdminClient();
   const { data: profiles } = await db
     .from('profiles')
-    .select('id, name, role, active')
+    .select('id, name, role, active, commission_pct')
     .order('role')
     .order('name');
 
@@ -53,6 +53,7 @@ export default async function HocalarPage() {
                 <th className="px-4 py-3 text-left">E-posta</th>
                 <th className="px-4 py-3 text-left">Rol</th>
                 <th className="px-4 py-3 text-right">Öğrenci</th>
+                <th className="px-4 py-3 text-right">Komisyon %</th>
                 <th className="px-4 py-3 text-left">Durum</th>
                 <th className="px-4 py-3 text-right">İşlem</th>
               </tr>
@@ -67,11 +68,12 @@ export default async function HocalarPage() {
                   role={String(p.role)}
                   active={p.active !== false}
                   studentCount={counts.get(String(p.id)) ?? 0}
+                  commissionPct={Number(p.commission_pct ?? 0)}
                 />
               ))}
               {(!profiles || profiles.length === 0) && (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-[#8497a1]">Personel yok.</td>
+                  <td colSpan={7} className="px-6 py-8 text-center text-[#8497a1]">Personel yok.</td>
                 </tr>
               )}
             </tbody>

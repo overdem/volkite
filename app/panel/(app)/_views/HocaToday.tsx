@@ -1,16 +1,32 @@
 import Link from 'next/link';
 import { createAdminClient } from '@/lib/supabase-server';
 import { levelShort, levelColor } from '@/lib/level';
+import { instructorEarnings } from '@/lib/commission';
 import TodaySchedule from './TodaySchedule';
 
 export default async function HocaToday({ instructorId }: { instructorId: string }) {
   const db = createAdminClient();
-  const { data: students } = await db
-    .from('students')
-    .select('id, name, level, status')
-    .eq('assigned_instructor', instructorId)
-    .eq('status', 'active')
-    .order('name');
+  const [{ data: students }, { data: svcRows }, { data: payoutRows }] = await Promise.all([
+    db
+      .from('students')
+      .select('id, name, level, status')
+      .eq('assigned_instructor', instructorId)
+      .eq('status', 'active')
+      .order('name'),
+    db
+      .from('student_services')
+      .select('commission_pct, payments(amount_eur)')
+      .eq('instructor_id', instructorId),
+    db.from('instructor_payouts').select('amount_eur').eq('instructor_id', instructorId),
+  ]);
+
+  const earnings = instructorEarnings(
+    (svcRows ?? []).map((r) => ({
+      paid: ((r.payments as unknown as { amount_eur: number | null }[]) ?? []).reduce((s, p) => s + Number(p.amount_eur ?? 0), 0),
+      commissionPct: Number(r.commission_pct ?? 0),
+    })),
+    (payoutRows ?? []).map((p) => Number(p.amount_eur ?? 0))
+  );
 
   const ids = (students ?? []).map((s) => s.id);
   const { data: pendingLessons } = ids.length
@@ -42,6 +58,19 @@ export default async function HocaToday({ instructorId }: { instructorId: string
       </header>
 
       <TodaySchedule instructorId={instructorId} />
+
+      <Link href="/panel/hakedis" className="block bg-white rounded-2xl p-4 shadow-sm active:opacity-70 transition-opacity">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs text-[#8497a1] uppercase tracking-wider">Kalan Hakediş</p>
+            <p className="text-2xl font-bold text-yellow-700">{earnings.remaining}€</p>
+          </div>
+          <div className="text-right text-xs text-[#8497a1]">
+            <p>Kazanılan {earnings.earned}€</p>
+            <p>Ödenen {earnings.paid}€</p>
+          </div>
+        </div>
+      </Link>
 
       {(!students || students.length === 0) && (
         <div className="bg-white rounded-2xl p-6 text-center text-[#8497a1] text-sm">

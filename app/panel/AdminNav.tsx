@@ -13,6 +13,7 @@ export const NAV: NavItem[] = [
   { href: '/panel/ogrenciler', label: 'Öğrenciler' },
   { href: '/panel/hocalar', label: 'Hocalar' },
   { href: '/panel/odemeler', label: 'Hizmetler' },
+  { href: '/panel/hakedis', label: 'Hakediş' },
   { href: '/panel/medya', label: 'Medya' },
   { href: '/panel/galeri', label: 'Galeri' },
   { href: '/panel/blog', label: 'Blog' },
@@ -24,6 +25,7 @@ export const INSTRUCTOR_NAV: NavItem[] = [
   { href: '/panel', label: 'Bugün', exact: true },
   { href: '/panel/takvim', label: 'Takvim' },
   { href: '/panel/ogrenciler', label: 'Öğrenciler' },
+  { href: '/panel/hakedis', label: 'Hakedişim' },
   { href: '/panel/ayarlar', label: 'Hesap' },
 ];
 
