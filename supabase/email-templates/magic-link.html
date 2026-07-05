@@ -1,0 +1,64 @@
+<!--
+  Volkite · Öğrenci Portalı — Magic Link (giriş bağlantısı) e-postası
+  Supabase Dashboard → Authentication → Email Templates → "Magic Link"
+  içine bu HTML yapıştırılır. {{ .ConfirmationURL }} Supabase tarafından doldurulur.
+
+  Ön koşullar:
+   - Auth → URL Configuration → Site URL = https://volkite.com
+   - Redirect URLs allowlist: https://volkite.com/api/auth/callback
+     ve http://localhost:3000/api/auth/callback (+ kullanılan Vercel preview domaini)
+   - Resend (Custom SMTP) gönderici = DNS ile doğrulanmış domain (örn. noreply@volkite.com)
+-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f4;padding:32px 0;font-family:Arial,Helvetica,sans-serif;">
+  <tr>
+    <td align="center">
+      <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(6,33,49,.08);">
+        <!-- Başlık -->
+        <tr>
+          <td style="background:#062131;padding:28px 32px;text-align:center;">
+            <div style="font-size:26px;font-weight:800;letter-spacing:4px;color:#14b8cf;">VOLKITE</div>
+            <div style="font-size:12px;color:#9fc0cf;margin-top:4px;">Öğrenci Portalı</div>
+          </td>
+        </tr>
+        <!-- Gövde -->
+        <tr>
+          <td style="padding:32px;">
+            <h1 style="margin:0 0 12px;font-size:20px;color:#07283b;">Portalına giriş yap 🤙</h1>
+            <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#3a5563;">
+              Merhaba! Volkite öğrenci portalına giriş yapmak için aşağıdaki butona tıkla.
+              Derslerini, takvimini, hizmetlerini ve ders medyanı burada görebilirsin.
+            </p>
+            <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 24px;">
+              <tr>
+                <td style="border-radius:10px;background:#14b8cf;">
+                  <a href="{{ .ConfirmationURL }}"
+                     style="display:inline-block;padding:14px 32px;font-size:15px;font-weight:700;color:#062131;text-decoration:none;border-radius:10px;">
+                    Giriş Yap →
+                  </a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#8497a1;">
+              Buton çalışmazsa bu bağlantıyı tarayıcına yapıştır:
+            </p>
+            <p style="margin:0 0 24px;font-size:12px;line-height:1.5;color:#14b8cf;word-break:break-all;">
+              {{ .ConfirmationURL }}
+            </p>
+            <p style="margin:0;font-size:12px;line-height:1.6;color:#8497a1;">
+              Bu bağlantı tek kullanımlıktır ve kısa süre sonra geçersiz olur.
+              Bu isteği sen yapmadıysan bu e-postayı yok sayabilirsin.
+            </p>
+          </td>
+        </tr>
+        <!-- Alt bilgi -->
+        <tr>
+          <td style="background:#f5f7f9;padding:20px 32px;text-align:center;">
+            <p style="margin:0;font-size:11px;color:#8497a1;">
+              Volkite Kitesurf · Gökçeada · Kefaloz Koyu
+            </p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>

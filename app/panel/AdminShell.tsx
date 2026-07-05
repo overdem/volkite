@@ -11,12 +11,14 @@ export default function AdminShell({
   children,
   title = 'Admin Paneli',
   navItems = NAV,
+  logoutAction = logout,
 }: {
   email: string | null;
   pendingCount: number;
   children: React.ReactNode;
   title?: string;
   navItems?: NavItem[];
+  logoutAction?: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -83,7 +85,7 @@ export default function AdminShell({
 
         <div className="px-4 py-4 border-t border-white/10 text-xs text-[#5a7079]">
           <p className="truncate mb-2">{email}</p>
-          <form action={logout}>
+          <form action={logoutAction}>
             <button type="submit" className="text-[#9fc0cf] hover:text-white transition-colors">
               Çıkış
             </button>
