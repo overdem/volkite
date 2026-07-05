@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 
 type WhatsappCta = { url: string; label: string };
@@ -17,6 +18,7 @@ function newConversationId(): string {
 export default function ChatWidget() {
   const t = useTranslations('chat');
   const locale = useLocale();
+  const pathname = usePathname();
 
   const [open, setOpen] = useState(false);
   // Lazy, SSR-safe reads from localStorage (no setState-in-effect).
@@ -108,6 +110,9 @@ export default function ChatWidget() {
       send();
     }
   }
+
+  // Öğrenci portalı / panel içinde site chat widget'ı gösterilmez.
+  if (pathname.includes('/ogrenci') || pathname.includes('/panel')) return null;
 
   return (
     <>

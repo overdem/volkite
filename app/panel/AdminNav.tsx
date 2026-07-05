@@ -20,6 +20,14 @@ export const NAV: NavItem[] = [
   { href: '/panel/ayarlar', label: 'Ayarlar' },
 ];
 
+// Öğrenci portalı menüsü (aynı sidebar görünümü)
+export const STUDENT_NAV: NavItem[] = [
+  { href: '/ogrenci', label: 'Derslerim', exact: true },
+  { href: '/ogrenci/takvim', label: 'Takvim' },
+  { href: '/ogrenci/hizmetlerim', label: 'Hizmetlerim' },
+  { href: '/ogrenci/medya', label: 'Medyam' },
+];
+
 // Hoca için sınırlı menü (admin gibi sidebar, ama az öğe)
 export const INSTRUCTOR_NAV: NavItem[] = [
   { href: '/panel', label: 'Bugün', exact: true },
