@@ -1,15 +1,16 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useRef, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   updateStudent, updateLesson, toggleMediaDownloadable,
   completeSession, cancelSession,
   addStudentService, deleteStudentService, addServicePayment, deletePayment, updatePayment,
-  updateStudentServiceCommission,
+  updateStudentServiceCommission, uploadStudentForm,
 } from '../../../actions';
 import { serviceCommission } from '@/lib/commission';
+import { downscaleImage } from '@/lib/image-downscale';
 
 type Student = Record<string, unknown>;
 type Lesson = { id: string; lesson_no: number; title: string | null; status: string; hours: number | null; wind_kn: number | null; instructor_notes: string | null; completed_at: string | null };
@@ -266,13 +267,22 @@ function ProfileTab({ student, studentId }: { student: Student; studentId: strin
     ['name', 'Ad Soyad', 'text'],
     ['contact', 'Telefon/WA', 'text'],
     ['email', 'E-posta', 'email'],
+    ['national_id', 'TC Kimlik / Pasaport', 'text'],
     ['nationality', 'Uyruk', 'text'],
     ['birth_date', 'Doğum Tarihi', 'date'],
     ['weight_kg', 'Kilo (kg)', 'number'],
-    ['emergency_contact', 'Acil İletişim', 'text'],
+    ['height_cm', 'Boy (cm)', 'number'],
+    ['occupation', 'Meslek', 'text'],
+    ['address', 'Adres', 'text'],
+    ['other_sports', 'Diğer sporlar', 'text'],
+    ['prior_kite_experience', 'Önceki kite deneyimi', 'text'],
+    ['emergency_contact', 'Acil İletişim (ad)', 'text'],
+    ['emergency_phone', 'Acil İletişim (tel)', 'text'],
+    ['emergency_relation', 'Acil İletişim (yakınlık)', 'text'],
   ];
 
   return (
+    <div className="space-y-6">
     <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm p-6 max-w-lg space-y-4">
       {fields.map(([name, label, type]) => (
         <div key={name}>
@@ -296,6 +306,18 @@ function ProfileTab({ student, studentId }: { student: Student; studentId: strin
           <option value="male">Erkek</option>
           <option value="female">Kadın</option>
           <option value="other">Diğer</option>
+        </select>
+      </div>
+      <div>
+        <label className="block text-xs text-[#8497a1] mb-1">Yüzme biliyor mu?</label>
+        <select
+          name="can_swim"
+          defaultValue={student['can_swim'] == null ? '' : student['can_swim'] ? 'true' : 'false'}
+          className="w-full border border-[#e4e9ee] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#14b8cf]"
+        >
+          <option value="">Belirtilmedi</option>
+          <option value="true">Evet</option>
+          <option value="false">Hayır</option>
         </select>
       </div>
       <div>
@@ -338,7 +360,66 @@ function ProfileTab({ student, studentId }: { student: Student; studentId: strin
       >
         {saved ? '✓ Kaydedildi' : pending ? 'Kaydediliyor…' : 'Kaydet'}
       </button>
-    </form>
+      </form>
+      <FormImageCard studentId={studentId} formKey={student['form_image_key'] as string | null} />
+    </div>
+  );
+}
+
+// Öğrencinin taranmış kağıt kayıt formu — görüntüle / yükle / değiştir
+function FormImageCard({ studentId, formKey }: { studentId: string; formKey: string | null }) {
+  const router = useRouter();
+  const [uploading, setUploading] = useState(false);
+  const [err, setErr] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+  // Cache-busting: yüklemeden sonra görseli tazele
+  const [v, setV] = useState(0);
+
+  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setErr('');
+    setUploading(true);
+    try {
+      const { base64, mediaType } = await downscaleImage(file);
+      const res = await uploadStudentForm(studentId, base64, mediaType);
+      if ('error' in res && res.error) { setErr(res.error); return; }
+      setV((n) => n + 1);
+      router.refresh();
+    } catch (e2) {
+      setErr((e2 as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  const src = `/api/panel/student-form/${studentId}?v=${v}`;
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm p-6 max-w-lg">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="font-semibold text-[#07283b] text-sm">Kayıt Formu</h3>
+        <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={onPick} className="hidden" />
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+          className="text-xs font-semibold text-[#0b6b7a] hover:underline disabled:opacity-60"
+        >
+          {uploading ? 'Yükleniyor…' : formKey ? 'Değiştir' : '📷 Form yükle'}
+        </button>
+      </div>
+      {formKey ? (
+        <a href={src} target="_blank" rel="noopener noreferrer">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt="Kayıt formu" className="max-h-64 rounded-lg border border-[#e4e9ee]" />
+        </a>
+      ) : (
+        <p className="text-sm text-[#8497a1]">Kayıtlı form görseli yok.</p>
+      )}
+      {err && <p className="text-sm text-red-600 mt-2">{err}</p>}
+    </div>
   );
 }
 

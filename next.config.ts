@@ -4,6 +4,10 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Kayıt formu fotoğrafı (base64) server action ile taşınır — 1MB varsayılanı yetmez
+    serverActions: { bodySizeLimit: '8mb' },
+  },
   async redirects() {
     return [
       // Home

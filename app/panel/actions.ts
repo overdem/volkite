@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createAuthClient, createAdminClient, getUserRole } from '@/lib/supabase-server';
+import { uploadObject } from '@/lib/r2';
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 
@@ -699,6 +700,21 @@ export async function createStudentForInstructor(formData: FormData) {
   const birth_date = String(formData.get('birth_date') ?? '').trim() || null;
   const weightRaw = String(formData.get('weight_kg') ?? '').trim();
   const weight_kg = weightRaw ? Number(weightRaw) : null;
+  const nationality = String(formData.get('nationality') ?? '').trim() || null;
+  const notes = String(formData.get('notes') ?? '').trim() || null;
+  // Form (migration 015) ek alanları
+  const national_id = String(formData.get('national_id') ?? '').trim() || null;
+  const address = String(formData.get('address') ?? '').trim() || null;
+  const occupation = String(formData.get('occupation') ?? '').trim() || null;
+  const other_sports = String(formData.get('other_sports') ?? '').trim() || null;
+  const prior_kite_experience = String(formData.get('prior_kite_experience') ?? '').trim() || null;
+  const emergency_contact = String(formData.get('emergency_contact') ?? '').trim() || null;
+  const emergency_phone = String(formData.get('emergency_phone') ?? '').trim() || null;
+  const emergency_relation = String(formData.get('emergency_relation') ?? '').trim() || null;
+  const heightRaw = String(formData.get('height_cm') ?? '').trim();
+  const height_cm = heightRaw ? Number(heightRaw) : null;
+  const canSwimRaw = String(formData.get('can_swim') ?? '').trim();
+  const can_swim = canSwimRaw === 'yes' ? true : canSwimRaw === 'no' ? false : null;
   // Hoca kendine atar; admin manuel seçebilir ama bu form her ikisi için de basit
   const assigned = String(formData.get('assigned_instructor') ?? '').trim() || (role === 'instructor' ? userId : null);
 
@@ -717,6 +733,19 @@ export async function createStudentForInstructor(formData: FormData) {
   // uygulanmadan da öğrenci oluşturma çalışsın.
   if (gender) payload.gender = gender;
   if (birth_date) payload.birth_date = birth_date;
+  if (nationality) payload.nationality = nationality;
+  if (notes) payload.notes = notes;
+  // Form ek alanları (migration 015) — yalnız dolu olanı gönder
+  if (national_id) payload.national_id = national_id;
+  if (address) payload.address = address;
+  if (occupation) payload.occupation = occupation;
+  if (other_sports) payload.other_sports = other_sports;
+  if (prior_kite_experience) payload.prior_kite_experience = prior_kite_experience;
+  if (emergency_contact) payload.emergency_contact = emergency_contact;
+  if (emergency_phone) payload.emergency_phone = emergency_phone;
+  if (emergency_relation) payload.emergency_relation = emergency_relation;
+  if (height_cm != null && !Number.isNaN(height_cm)) payload.height_cm = height_cm;
+  if (can_swim != null) payload.can_swim = can_swim;
 
   const { data: student, error } = await db
     .from('students')
@@ -734,9 +763,55 @@ export async function createStudentForInstructor(formData: FormData) {
   }));
   await db.from('lesson_progress').insert(lessons);
 
+  // Taranan kayıt formu görselini R2'ye arşivle (varsa)
+  const formB64 = String(formData.get('form_image_base64') ?? '');
+  const formType = String(formData.get('form_image_type') ?? 'image/jpeg');
+  if (formB64) {
+    const key = await storeStudentForm(student.id, formB64, formType);
+    if (key) await db.from('students').update({ form_image_key: key }).eq('id', student.id);
+  }
+
   revalidatePath('/panel/ogrenciler');
   revalidatePath('/panel');
   return { ok: true, studentId: student.id };
+}
+
+// Kayıt formu görselini R2'ye yükler, key döner (yoksa null). Private prefix: students/<id>/form/
+async function storeStudentForm(studentId: string, base64: string, mediaType: string): Promise<string | null> {
+  const ext = mediaType === 'image/png' ? 'png' : mediaType === 'image/webp' ? 'webp' : 'jpg';
+  const key = `students/${studentId}/form/${crypto.randomUUID()}.${ext}`;
+  const buf = Buffer.from(base64, 'base64');
+  const ok = await uploadObject(key, buf, mediaType);
+  return ok ? key : null;
+}
+
+// Detay ekranından kayıt formu görselini yükle/değiştir
+export async function uploadStudentForm(studentId: string, base64: string, mediaType: string) {
+  const { role, userId } = await getUserRole();
+  if (!userId || (role !== 'admin' && role !== 'instructor')) return { error: 'Yetkisiz' };
+  if (!base64) return { error: 'Görsel yok' };
+  if (base64.length > 10_000_000) return { error: 'Görsel çok büyük' };
+  const key = await storeStudentForm(studentId, base64, mediaType);
+  if (!key) return { error: 'Yükleme başarısız (R2 yapılandırması?)' };
+  const db = createAdminClient();
+  const { error } = await db.from('students').update({ form_image_key: key }).eq('id', studentId);
+  if (error) return { error: error.message };
+  revalidatePath(`/panel/ogrenciler/${studentId}`);
+  return { ok: true, key };
+}
+
+// Kayıt formu fotoğrafından AI ile alan çıkarımı (yeni öğrenci formunu doldurmak için)
+export async function extractStudentForm(base64: string, mediaType: string) {
+  const { role, userId } = await getUserRole();
+  if (!userId || (role !== 'admin' && role !== 'instructor')) return { error: 'Yetkisiz' };
+  if (!base64) return { error: 'Görsel yok' };
+  // ~8MB base64 üst sınırı (kabaca 6MB dosya)
+  if (base64.length > 8_000_000) return { error: 'Görsel çok büyük (en fazla ~6MB)' };
+
+  const { extractStudentForm: run } = await import('@/lib/student-ocr');
+  const res = await run(base64, mediaType);
+  if (!res.ok) return { error: res.error };
+  return { ok: true, fields: res.data };
 }
 
 // ─── Blog (admin + AI) ────────────────────────────────────────────────────────
