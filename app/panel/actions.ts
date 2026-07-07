@@ -694,7 +694,8 @@ export async function createStudentForInstructor(formData: FormData) {
 
   const contact = String(formData.get('contact') ?? '').trim() || null;
   const email = String(formData.get('email') ?? '').trim() || null;
-  const level = String(formData.get('level') ?? '').trim() || null;
+  // Seviye seçilmezse yeni öğrenci varsayılan başlangıç (liste "?" göstermesin)
+  const level = String(formData.get('level') ?? '').trim() || 'beginner';
   const language = String(formData.get('language') ?? '').trim() || null;
   const gender = String(formData.get('gender') ?? '').trim() || null;
   const birth_date = String(formData.get('birth_date') ?? '').trim() || null;
