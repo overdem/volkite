@@ -34,7 +34,9 @@ export default function NewStudentForm({ isInstructor, instructors, selfId }: Pr
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState('');
-  const [values, setValues] = useState<Values>(EMPTY);
+  // Varsayılan: öğrenciyi ekleyen kişiye atanır (admin dropdown'da değiştirebilir).
+  const initial = (): Values => ({ ...EMPTY, assigned_instructor: isInstructor ? '' : selfId });
+  const [values, setValues] = useState<Values>(initial);
   const [scanning, setScanning] = useState(false);
   const [scanMsg, setScanMsg] = useState('');
   // Taranan form görseli — kaydederken R2'ye arşivlenir
@@ -46,7 +48,7 @@ export default function NewStudentForm({ isInstructor, instructors, selfId }: Pr
   }
 
   function reset() {
-    setValues(EMPTY);
+    setValues(initial());
     setError('');
     setScanMsg('');
     setFormImage(null);
