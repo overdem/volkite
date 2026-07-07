@@ -24,7 +24,7 @@ type Values = {
 const EMPTY: Values = {
   name: '', contact: '', email: '', national_id: '', birth_date: '', gender: '',
   weight_kg: '', height_cm: '', can_swim: '', occupation: '', address: '',
-  other_sports: '', prior_kite_experience: '', level: '', language: '',
+  other_sports: '', prior_kite_experience: '', level: 'beginner', language: '',
   emergency_contact: '', emergency_phone: '', emergency_relation: '',
   assigned_instructor: '', notes: '',
 };
